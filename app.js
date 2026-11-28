@@ -778,4 +778,211 @@ document.getElementById('btnClearUnit').addEventListener('click', closeUnitResul
 /* ================= MỤC IV: DANH MỤC DỮ LIỆU GỐC TOÀN TRƯỜNG ================= */
 function getCategoryLabel(r) {
   if (r.subType === 'ISI') return 'Quốc tế (ISI)';
-  if (
+  if (r.subType === 'SCOPUS') return 'Quốc tế (Scopus)';
+  return 'Tạp chí khác / HT';
+}
+
+function getCategoryBadge(r) {
+  if (r.subType === 'ISI') return `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-900">Quốc tế (ISI)</span>`;
+  if (r.subType === 'SCOPUS') return `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-teal-100 text-teal-900">Quốc tế (Scopus)</span>`;
+  return `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-900">Tạp chí khác / HT</span>`;
+}
+
+function getUnitGroupLabel(r) {
+  if (r.unitType === 'FACULTY') return 'Khoa';
+  if (r.unitType === 'NNC') return 'NNC';
+  if (r.unitType === 'OTHER_UNIT') return 'Đơn vị khác';
+  return '-';
+}
+
+function renderAllTable() {
+  const uGroup = document.getElementById('allUnitGroupFilter').value;
+  const cat = document.getElementById('allCategoryFilter').value;
+  const q = normText(document.getElementById('allSearchInput').value);
+
+  const list = rawRecords.filter(r => {
+    if (uGroup === 'FACULTY' && r.unitType !== 'FACULTY') return false;
+    if (uGroup === 'NNC' && r.unitType !== 'NNC') return false;
+    if (uGroup === 'OTHER_UNIT' && (r.unitType === 'FACULTY' || r.unitType === 'NNC')) return false;
+    if (cat === 'INTL' && r.group !== 'INTL') return false;
+    if (cat === 'ISI' && r.subType !== 'ISI') return false;
+    if (cat === 'SCOPUS' && r.subType !== 'SCOPUS') return false;
+    if (cat === 'NON_ISI' && r.group !== 'NON_ISI') return false;
+    if (q) {
+      const hay = normText(`${r.msns} ${r.author} ${r.unit} ${r.title} ${r.journal} ${r.coAuthorsDntu} ${r.note}`);
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('allTableCount').textContent = `${list.length} bản ghi`;
+  document.getElementById('allTableBody').innerHTML = list.map((r, i) => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-3 py-2.5 text-gray-500 whitespace-nowrap">${r.stt || i + 1}</td>
+      <td class="px-3 py-2.5 whitespace-nowrap">${getCategoryBadge(r)}</td>
+      <td class="px-3 py-2.5 text-gray-600 whitespace-nowrap">${getUnitGroupLabel(r)}</td>
+      <td class="px-3 py-2.5 font-mono text-gray-600 whitespace-nowrap">${r.msns}</td>
+      <td class="px-3 py-2.5 font-medium text-gray-900">${r.author}</td>
+      <td class="px-3 py-2.5 text-gray-700">${r.unit}</td>
+      <td class="px-3 py-2.5 text-gray-800">${r.title}</td>
+      <td class="px-3 py-2.5 italic text-gray-600">${r.journal}</td>
+      <td class="px-3 py-2.5 text-center font-medium text-gray-800 whitespace-nowrap">${r.ifScore}</td>
+      <td class="px-3 py-2.5 text-gray-700">${r.role}</td>
+      <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.rank}</td>
+      <td class="px-3 py-2.5 text-right font-semibold text-emerald-800 whitespace-nowrap">${r.hours ? formatHours(r.hours) : '-'}</td>
+      <td class="px-3 py-2.5 text-right font-semibold text-purple-900 whitespace-nowrap">${r.payment > 0 ? formatMoney(r.payment) : (r.paymentRaw || '-')}</td>
+      <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.pubTime}</td>
+      <td class="px-3 py-2.5 font-mono text-gray-600 whitespace-nowrap">${r.issn}</td>
+      <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.status}</td>
+      <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.sdgs}</td>
+      <td class="px-3 py-2.5 text-gray-600">${r.coAuthorsDntu}</td>
+      <td class="px-3 py-2.5 text-gray-600">${r.coAuthorsStudent}</td>
+      <td class="px-3 py-2.5 text-gray-500">${r.note}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('allUnitGroupFilter').addEventListener('change', renderAllTable);
+document.getElementById('allCategoryFilter').addEventListener('change', renderAllTable);
+document.getElementById('allSearchInput').addEventListener('input', renderAllTable);
+
+/* ================= KHÓA TẢI TỆP BẰNG QR MOMO & MÃ XÁC NHẬN ================= */
+function logDownloadEvent(actionLabel) {
+  if (!APP_CONFIG.LOG_WEBHOOK_URL) return;
+  const payload = {
+    type: pendingCsvDownload ? pendingCsvDownload.reportType : 'Footer',
+    target: pendingCsvDownload ? pendingCsvDownload.transferTag : 'Ung ho',
+    action: actionLabel,
+    count: pendingCsvDownload && pendingCsvDownload.records ? pendingCsvDownload.records.length : 0
+  };
+  fetch(APP_CONFIG.LOG_WEBHOOK_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+}
+
+function renderMomoQrWithNote(noteText) {
+  const container = document.getElementById('momoQrCanvas');
+  const noteEl = document.getElementById('momoTransferNote');
+  const phoneEl = document.getElementById('momoPhoneDisplay');
+  const appLink = document.getElementById('btnOpenMomoApp');
+
+  const phone = APP_CONFIG.MOMO_PHONE;
+  const amount = APP_CONFIG.DONATE_AMOUNT;
+  const cleanNote = removeAccents(noteText).replace(/[^a-zA-Z0-9\s]/g, '').trim().slice(0, 35) || 'NCKH DNTU';
+
+  phoneEl.textContent = phone;
+  noteEl.textContent = cleanNote;
+  appLink.href = `https://nhantien.momo.vn/${phone}/${amount}`;
+
+  if (container && typeof QRCode !== 'undefined') {
+    container.innerHTML = '';
+    const payload = `2|99|${phone}|||0|0|${amount}|${cleanNote}|transfer_myqr`;
+    new QRCode(container, {
+      text: payload,
+      width: 144,
+      height: 144,
+      colorDark: '#9d174d',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+}
+
+function executeCsvDownload(records, filename) {
+  const headers = ['STT','Danh mục','Khối đơn vị','MSNS','Họ và tên','Đơn vị','Tên bài','Tên tạp chí/Hội thảo','IF','Vai trò','Loại/Hạng','Số tiết NCKH','Tính tiền (VNĐ)','Thời gian công bố','ISSN/ISBN','Tình trạng','17 SDGs','Đồng tác giả DNTU','Đồng tác giả sinh viên','Ghi chú'];
+  const rows = records.map((r, i) => [
+    r.stt || i + 1, getCategoryLabel(r), getUnitGroupLabel(r),
+    r.msns, r.author, r.unit, r.title, r.journal, r.ifScore, r.role, r.rank,
+    r.hours || '', r.payment || r.paymentRaw || '',
+    r.pubTime, r.issn, r.status, r.sdgs, r.coAuthorsDntu, r.coAuthorsStudent, r.note
+  ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${filename}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function openDonateModal(records = null, filename = null, transferTag = 'NCKH DNTU', reportType = 'Chung') {
+  renderMomoQrWithNote(transferTag);
+
+  const unlockSec = document.getElementById('unlockSection');
+  const codeInput = document.getElementById('unlockCodeInput');
+  const errMsg = document.getElementById('unlockErrorMsg');
+
+  codeInput.value = '';
+  errMsg.classList.add('hidden');
+
+  if (records && filename) {
+    pendingCsvDownload = { records, filename, transferTag, reportType };
+    unlockSec.classList.remove('hidden');
+  } else {
+    pendingCsvDownload = null;
+    unlockSec.classList.add('hidden');
+  }
+
+  const modal = document.getElementById('donateModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeDonateModal() {
+  const modal = document.getElementById('donateModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function handleUnlockSubmit() {
+  const entered = document.getElementById('unlockCodeInput').value.trim().toUpperCase();
+  const validCodes = (APP_CONFIG.UNLOCK_CODES || []).map(c => String(c).trim().toUpperCase());
+  const errMsg = document.getElementById('unlockErrorMsg');
+
+  if (!validCodes.includes(entered)) {
+    errMsg.classList.remove('hidden');
+    return;
+  }
+
+  errMsg.classList.add('hidden');
+  if (pendingCsvDownload) {
+    logDownloadEvent(`Mở khóa thành công (Mã: ${entered})`);
+    executeCsvDownload(pendingCsvDownload.records, pendingCsvDownload.filename);
+  }
+  closeDonateModal();
+
+  const toast = document.getElementById('thankYouToast');
+  toast.classList.remove('hidden');
+  setTimeout(() => toast.classList.add('hidden'), 4000);
+}
+
+document.getElementById('btnVerifyAndDownload').addEventListener('click', handleUnlockSubmit);
+document.getElementById('unlockCodeInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); handleUnlockSubmit(); }
+});
+
+document.getElementById('btnCopyMomo').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(APP_CONFIG.MOMO_PHONE);
+    const btn = document.getElementById('btnCopyMomo');
+    btn.textContent = 'Đã chép!';
+    setTimeout(() => { btn.textContent = 'Sao chép SĐT'; }, 2000);
+  } catch (e) {
+    alert('SĐT MoMo: ' + APP_CONFIG.MOMO_PHONE);
+  }
+});
+
+document.getElementById('btnExportPersonalCsv').addEventListener('click', () => openDonateModal(currentPersonalRecords, currentPersonalFilename, currentPersonalTransferTag, 'Cá nhân'));
+document.getElementById('btnExportUnitCsv').addEventListener('click', () => openDonateModal(currentUnitRecords, currentUnitFilename, currentUnitTransferTag, 'Đơn vị'));
+document.getElementById('btnExportAllCsv').addEventListener('click', () => openDonateModal(rawRecords, 'ToanBo_NCKH_DNTU', 'NCKH Toan truong', 'Toàn trường'));
+document.getElementById('btnFooterDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho web NCKH', 'Footer'));
+
+document.getElementById('btnCloseDonateModal').addEventListener('click', closeDonateModal);
+document.getElementById('donateModal').addEventListener('click', (e) => {
+  if (e.target.id === 'donateModal') closeDonateModal();
+});
+
+window.addEventListener('DOMContentLoaded', loadFromRepo);
