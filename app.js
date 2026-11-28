@@ -1,3 +1,21 @@
+const SAFE_CONFIG = (typeof APP_CONFIG !== 'undefined') ? APP_CONFIG : {
+  FILE_ISI_CANDIDATES: ['ISI_SCOPUS_26_27.xlsx', 'ISI_SCOPUS_26_27.xls'],
+  FILE_NON_ISI_CANDIDATES: ['NON_ISI_SCOPUS_26_27.xlsx', 'NON_ISI_SCOPUS_26_27.xls'],
+  MOMO_PHONE: '0372251694',
+  DONATE_AMOUNT: 20000,
+  UNLOCK_CODES: ['DNTU2026', 'NCKH2511', 'VIP20K'],
+  LOG_WEBHOOK_URL: '',
+  FACULTIES: [
+    'Khoa Kỹ thuật',
+    'Khoa Kinh tế',
+    'Khoa Khoa học cơ bản',
+    'Khoa Ngoại ngữ',
+    'Khoa Truyền thông - Thiết kế',
+    'Khoa Công nghệ',
+    'Khoa Công nghệ thông tin'
+  ]
+};
+
 const COLOR_ISI = '#1e3a8a';
 const COLOR_SCOPUS = '#0d9488';
 const COLOR_OTHER = '#d97706';
@@ -74,7 +92,7 @@ function classifyUnit(rawUnit) {
   }
 
   const nWithoutKhoa = n.replace(/^khoa\s+/, '');
-  const sortedFacs = [...APP_CONFIG.FACULTIES].sort((a, b) => b.length - a.length);
+  const sortedFacs = [...SAFE_CONFIG.FACULTIES].sort((a, b) => b.length - a.length);
   for (const f of sortedFacs) {
     const coreFac = normText(f).replace(/^khoa\s+/, '');
     if (nWithoutKhoa === coreFac || nWithoutKhoa.includes(coreFac)) {
@@ -261,8 +279,8 @@ async function loadFromRepo() {
   const statusEl = document.getElementById('loadStatus');
   try {
     const [isiRes, nonIsiRes] = await Promise.allSettled([
-      fetchFirstAvailable(APP_CONFIG.FILE_ISI_CANDIDATES, true),
-      fetchFirstAvailable(APP_CONFIG.FILE_NON_ISI_CANDIDATES, false)
+      fetchFirstAvailable(SAFE_CONFIG.FILE_ISI_CANDIDATES, true),
+      fetchFirstAvailable(SAFE_CONFIG.FILE_NON_ISI_CANDIDATES, false)
     ]);
 
     let combined = [];
@@ -318,9 +336,9 @@ function renderChart(id, config) {
 
 function getFacultyList() {
   const extraFacs = rawRecords
-    .filter(r => r.unitType === 'FACULTY' && !APP_CONFIG.FACULTIES.includes(r.unit))
+    .filter(r => r.unitType === 'FACULTY' && !SAFE_CONFIG.FACULTIES.includes(r.unit))
     .map(r => r.unit);
-  return [...new Set([...APP_CONFIG.FACULTIES, ...extraFacs])];
+  return [...new Set([...SAFE_CONFIG.FACULTIES, ...extraFacs])];
 }
 
 function getNncList() {
@@ -848,14 +866,14 @@ document.getElementById('allSearchInput').addEventListener('input', renderAllTab
 
 /* ================= KHÓA TẢI TỆP BẰNG QR MOMO & MÃ XÁC NHẬN ================= */
 function logDownloadEvent(actionLabel) {
-  if (!APP_CONFIG.LOG_WEBHOOK_URL) return;
+  if (!SAFE_CONFIG.LOG_WEBHOOK_URL) return;
   const payload = {
     type: pendingCsvDownload ? pendingCsvDownload.reportType : 'Footer',
     target: pendingCsvDownload ? pendingCsvDownload.transferTag : 'Ung ho',
     action: actionLabel,
     count: pendingCsvDownload && pendingCsvDownload.records ? pendingCsvDownload.records.length : 0
   };
-  fetch(APP_CONFIG.LOG_WEBHOOK_URL, {
+  fetch(SAFE_CONFIG.LOG_WEBHOOK_URL, {
     method: 'POST',
     mode: 'no-cors',
     headers: { 'Content-Type': 'application/json' },
@@ -869,8 +887,8 @@ function renderMomoQrWithNote(noteText) {
   const phoneEl = document.getElementById('momoPhoneDisplay');
   const appLink = document.getElementById('btnOpenMomoApp');
 
-  const phone = APP_CONFIG.MOMO_PHONE;
-  const amount = APP_CONFIG.DONATE_AMOUNT;
+  const phone = SAFE_CONFIG.MOMO_PHONE;
+  const amount = SAFE_CONFIG.DONATE_AMOUNT;
   const cleanNote = removeAccents(noteText).replace(/[^a-zA-Z0-9\s]/g, '').trim().slice(0, 35) || 'NCKH DNTU';
 
   phoneEl.textContent = phone;
@@ -939,7 +957,7 @@ function closeDonateModal() {
 
 function handleUnlockSubmit() {
   const entered = document.getElementById('unlockCodeInput').value.trim().toUpperCase();
-  const validCodes = (APP_CONFIG.UNLOCK_CODES || []).map(c => String(c).trim().toUpperCase());
+  const validCodes = (SAFE_CONFIG.UNLOCK_CODES || []).map(c => String(c).trim().toUpperCase());
   const errMsg = document.getElementById('unlockErrorMsg');
 
   if (!validCodes.includes(entered)) {
@@ -966,12 +984,12 @@ document.getElementById('unlockCodeInput').addEventListener('keydown', (e) => {
 
 document.getElementById('btnCopyMomo').addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(APP_CONFIG.MOMO_PHONE);
+    await navigator.clipboard.writeText(SAFE_CONFIG.MOMO_PHONE);
     const btn = document.getElementById('btnCopyMomo');
     btn.textContent = 'Đã chép!';
     setTimeout(() => { btn.textContent = 'Sao chép SĐT'; }, 2000);
   } catch (e) {
-    alert('SĐT MoMo: ' + APP_CONFIG.MOMO_PHONE);
+    alert('SĐT MoMo: ' + SAFE_CONFIG.MOMO_PHONE);
   }
 });
 
