@@ -1514,4 +1514,98 @@
     /* ================= XUẤT CSV & MODAL QR MOMO + GHI LOG ================= */
     function logDownloadEvent(actionLabel) {
       if (!LOG_WEBHOOK_URL || !pendingCsvDownload) return;
-      const
+      const payload = {
+        type: pendingCsvDownload.reportType || 'CSV',
+        target: pendingCsvDownload.transferTag || pendingCsvDownload.filename,
+        action: actionLabel,
+        count: pendingCsvDownload.records ? pendingCsvDownload.records.length : 0
+      };
+      fetch(LOG_WEBHOOK_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    function renderMomoQrWithNote(noteText) {
+      const container = document.getElementById('momoQrCanvas');
+      const noteEl = document.getElementById('momoTransferNote');
+      const cleanNote = removeAccents(noteText).replace(/[^a-zA-Z0-9\s]/g, '').trim().slice(0, 35) || 'NCKH DNTU';
+      noteEl.textContent = cleanNote;
+
+      if (container && typeof QRCode !== 'undefined') {
+        container.innerHTML = '';
+        const payload = `2|99|${MOMO_PHONE}|||0|0|20000|${cleanNote}|transfer_myqr`;
+        new QRCode(container, {
+          text: payload,
+          width: 144,
+          height: 144,
+          colorDark: '#9d174d',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function executeCsvDownload(records, filename) {
+      const headers = ['STT','Danh mục','Khối đơn vị','MSNS','Họ và tên','Đơn vị','Tên bài','Tên tạp chí/Hội thảo','IF','Vai trò','Loại/Hạng','Số tiết NCKH','Tính tiền (VNĐ)','Thời gian công bố','ISSN/ISBN','Tình trạng','17 SDGs','Đồng tác giả DNTU','Đồng tác giả sinh viên','Ghi chú'];
+      const rows = records.map((r, i) => [
+        r.stt || i + 1,
+        getCategoryLabel(r),
+        getUnitGroupLabel(r),
+        r.msns, r.author, r.unit, r.title, r.journal, r.ifScore, r.role, r.rank,
+        r.hours || '', r.payment || r.paymentRaw || '',
+        r.pubTime, r.issn, r.status, r.sdgs, r.coAuthorsDntu, r.coAuthorsStudent, r.note
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${filename}_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    function openDonateModal(records = null, filename = null, transferTag = 'NCKH DNTU', reportType = 'Chung') {
+      renderMomoQrWithNote(transferTag);
+
+      if (records && filename) {
+        pendingCsvDownload = { records, filename, transferTag, reportType };
+        document.getElementById('btnDownloadDirect').classList.remove('hidden');
+        document.getElementById('btnDownloadConfirmed').textContent = 'Ủng hộ 20k & Tải';
+      } else {
+        pendingCsvDownload = null;
+        document.getElementById('btnDownloadDirect').classList.add('hidden');
+        document.getElementById('btnDownloadConfirmed').textContent = 'Cảm ơn đã ủng hộ!';
+      }
+
+      const modal = document.getElementById('donateModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDonateModal() {
+      const modal = document.getElementById('donateModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('btnCopyMomo').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(MOMO_PHONE);
+        const btn = document.getElementById('btnCopyMomo');
+        btn.textContent = 'Đã chép!';
+        setTimeout(() => { btn.textContent = 'Sao chép SĐT'; }, 2000);
+      } catch (e) {
+        alert('SĐT MoMo: ' + MOMO_PHONE);
+      }
+    });
+
+    document.getElementById('btnExportPersonalCsv').addEventListener('click', () => openDonateModal(currentPersonalRecords, currentPersonalFilename, currentPersonalTransferTag, 'Cá nhân'));
+    document.getElementById('btnExportUnitCsv').addEventListener('click', () => openDonateModal(currentUnitRecords, currentUnitFilename, currentUnitTransferTag, 'Đơn vị'));
+    document.getElementById('btnExportAllCsv').addEventListener('click', () => openDonateModal(rawRecords, 'ToanBo_NCKH_DNTU', 'NCKH Toan truong', 'Toàn trường'));
+    document.getElementById('btnFooterDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho web NCKH', 'Footer'));
+
+    document.getElementById('btnCloseDonateModal').addEventListener('click', closeDonateModal);
+    document.getElementById('donateModal').addEventListener('
