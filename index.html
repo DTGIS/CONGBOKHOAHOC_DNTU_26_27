@@ -721,4 +721,271 @@
         }
       }
 
-      const
+      const headers = matrix[headerRowIdx].map((h, idx) => String(h || '').trim() || `COL_${idx}`);
+      const objects = [];
+      for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+        const rowArr = matrix[r];
+        if (!rowArr || rowArr.every(v => String(v || '').trim() === '')) continue;
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = rowArr[idx] !== undefined ? rowArr[idx] : '';
+        });
+        objects.push(obj);
+      }
+      return objects;
+    }
+
+    function mapRow(row, subType, sheetLabel) {
+      const title = String(getField(row, ['Tên bài', 'Ten bai', 'Tên bài báo']) || '').trim();
+      const author = String(getField(row, ['Họ Và Tên', 'Họ và Tên', 'Ho va ten', 'Tác giả']) || '').trim();
+      if (!title && !author) return null;
+
+      const isIntl = (subType === 'ISI' || subType === 'SCOPUS');
+      const rawUnit = getField(row, ['Đơn Vị', 'Đơn vị', 'Khoa', 'Nhóm nghiên cứu']);
+      const { unitType, unitName } = classifyUnit(rawUnit);
+
+      const hoursRaw = String(getField(row, ['Số tiết NCKH', 'Số tiết', 'So tiet NCKH', 'So tiet']) || '').trim();
+      const paymentRaw = String(getField(row, ['Tính tiền (nếu có)', 'Tính tiền', 'Tinh tien']) || '').trim();
+      const pubTimeRaw = getField(row, ['Thời gian công bố', 'Thoi gian cong bo']);
+
+      return {
+        group: isIntl ? 'INTL' : 'NON_ISI',
+        subType: subType,
+        sheetName: sheetLabel || '',
+        stt: String(getField(row, ['STT']) || '').trim(),
+        msns: String(getField(row, ['MSNS']) || '').trim(),
+        author: author || 'Chưa rõ',
+        unitType: unitType,
+        unit: unitName,
+        title: title,
+        journal: String(getField(row, ['Tên tạp chí', 'Tên tạp chí/Hội thảo', 'Tên tạp chí / Hội thảo']) || '').trim(),
+        ifScore: String(getField(row, ['IF']) || '').trim(),
+        role: String(getField(row, ['Vai trò']) || '').trim() || 'Chưa rõ',
+        pubTime: formatExcelDate(pubTimeRaw),
+        issn: String(getField(row, ['ISSN/ISBN', 'ISSN', 'ISBN']) || '').trim(),
+        rank: String(getField(row, ['Loại/Hạng', 'Loại', 'Hạng']) || '').trim() || (!isIntl ? 'Tạp chí/HT khác' : 'Chưa phân hạng'),
+        status: String(getField(row, ['Tình trạng']) || '').trim(),
+        acceptance: String(getField(row, ['Hình thức nghiệm', 'Hình thức nghiệm thu']) || '').trim(),
+        hours: parseNumber(hoursRaw),
+        hoursRaw: hoursRaw,
+        payment: parseMoney(paymentRaw),
+        paymentRaw: paymentRaw,
+        sdgs: String(getField(row, ['17 SDGs', 'SDGs']) || '').trim(),
+        coAuthorsDntu: String(getField(row, ['Đồng tác giả DNTU']) || '').trim(),
+        coAuthorsStudent: String(getField(row, ['Đồng tác giả sinh viên']) || '').trim(),
+        note: String(getField(row, ['Ghi chú', 'Ghi chu']) || '').trim()
+      };
+    }
+
+    function parseWorkbook(arrayBuffer, isIntlFile) {
+      const wb = XLSX.read(arrayBuffer, { type: 'array' });
+      let results = [];
+
+      if (isIntlFile) {
+        wb.SheetNames.forEach((sheetName, idx) => {
+          const upper = sheetName.toUpperCase();
+          let subType = 'ISI';
+          if (upper.includes('SCOPUS') && !upper.includes('ISI')) {
+            subType = 'SCOPUS';
+          } else if (upper.includes('ISI') || upper.includes('WOS')) {
+            subType = 'ISI';
+          } else {
+            subType = idx === 1 ? 'SCOPUS' : 'ISI';
+          }
+          const jsonRows = sheetToCleanObjects(wb.Sheets[sheetName]);
+          results = results.concat(jsonRows.map(r => mapRow(r, subType, sheetName)).filter(Boolean));
+        });
+      } else {
+        wb.SheetNames.forEach((sheetName) => {
+          const jsonRows = sheetToCleanObjects(wb.Sheets[sheetName]);
+          results = results.concat(jsonRows.map(r => mapRow(r, 'NON_ISI', sheetName)).filter(Boolean));
+        });
+      }
+
+      return results;
+    }
+
+    async function fetchFirstAvailable(candidates, isIntlFile) {
+      for (const url of candidates) {
+        try {
+          const res = await fetch(`${url}?v=${Date.now()}`);
+          if (res.ok) {
+            const buf = await res.arrayBuffer();
+            return { rows: parseWorkbook(buf, isIntlFile), fileName: url };
+          }
+        } catch (e) {}
+      }
+      throw new Error(`Không tìm thấy tệp (${candidates.join(' / ')})`);
+    }
+
+    function enrichMissingUnits(records) {
+      const authorUnitMap = {};
+      records.forEach(r => {
+        if (r.unitType === 'FACULTY' || r.unitType === 'NNC') {
+          const info = { unitType: r.unitType, unit: r.unit };
+          if (r.msns) authorUnitMap[normText(r.msns)] = info;
+          if (r.author) authorUnitMap[cleanPersonName(r.author)] = info;
+        }
+      });
+      records.forEach(r => {
+        if (r.unitType === 'UNASSIGNED') {
+          const inferred = authorUnitMap[normText(r.msns)] || authorUnitMap[cleanPersonName(r.author)];
+          if (inferred) {
+            r.unitType = inferred.unitType;
+            r.unit = inferred.unit;
+          }
+        }
+      });
+    }
+
+    async function loadFromRepo() {
+      const statusEl = document.getElementById('loadStatus');
+      try {
+        const [isiRes, nonIsiRes] = await Promise.allSettled([
+          fetchFirstAvailable(FILE_ISI_CANDIDATES, true),
+          fetchFirstAvailable(FILE_NON_ISI_CANDIDATES, false)
+        ]);
+
+        let combined = [];
+        let loaded = [];
+        if (isiRes.status === 'fulfilled') {
+          combined = combined.concat(isiRes.value.rows);
+          const isiCnt = isiRes.value.rows.filter(x => x.subType === 'ISI').length;
+          const scoCnt = isiRes.value.rows.filter(x => x.subType === 'SCOPUS').length;
+          loaded.push(`Quốc tế: ${isiRes.value.rows.length} (ISI: ${isiCnt}, Scopus: ${scoCnt})`);
+        }
+        if (nonIsiRes.status === 'fulfilled') {
+          combined = combined.concat(nonIsiRes.value.rows);
+          loaded.push(`Khác: ${nonIsiRes.value.rows.length}`);
+        }
+
+        if (combined.length > 0) {
+          enrichMissingUnits(combined);
+          rawRecords = combined;
+          statusEl.textContent = `Đã đồng bộ (${loaded.join(' | ')})`;
+          initPage();
+        } else {
+          statusEl.textContent = 'Chưa tải được tự động — Bấm "Chọn tệp Excel cục bộ" để nạp dữ liệu';
+          renderUnitButtons();
+        }
+      } catch (err) {
+        statusEl.textContent = `Lỗi nạp dữ liệu: ${err.message}`;
+      }
+    }
+
+    document.getElementById('manualFiles').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      let combined = [];
+      let names = [];
+      for (const f of files) {
+        const buf = await f.arrayBuffer();
+        const isIntlFile = !f.name.toUpperCase().includes('NON_ISI');
+        const rows = parseWorkbook(buf, isIntlFile);
+        combined = combined.concat(rows);
+        names.push(`${f.name}: ${rows.length}`);
+      }
+      enrichMissingUnits(combined);
+      rawRecords = combined;
+      document.getElementById('loadStatus').textContent = `Đã nạp (${names.join(' | ')})`;
+      initPage();
+    });
+
+    function renderChart(id, config) {
+      if (charts[id]) charts[id].destroy();
+      const ctx = document.getElementById(id).getContext('2d');
+      charts[id] = new Chart(ctx, config);
+    }
+
+    function getFacultyList() {
+      const extraFacs = rawRecords
+        .filter(r => r.unitType === 'FACULTY' && !FACULTIES.includes(r.unit))
+        .map(r => r.unit);
+      return [...new Set([...FACULTIES, ...extraFacs])];
+    }
+
+    function getNncList() {
+      const set = new Set(rawRecords.filter(r => r.unitType === 'NNC').map(r => r.unit));
+      return [...set].sort((a, b) => a.localeCompare(b, 'vi'));
+    }
+
+    function initPage() {
+      buildLecturerSuggestions();
+      renderOverview();
+      renderUnitButtons();
+      renderAllTable();
+    }
+
+    /* ================= MỤC I: TRA CỨU CÁ NHÂN (MSNS / HỌ VÀ TÊN) ================= */
+    function buildLecturerSuggestions() {
+      const dl = document.getElementById('gvSuggestions');
+      const map = new Map();
+      rawRecords.forEach(r => {
+        if (r.author && r.author !== 'Chưa rõ') {
+          const cleanName = cleanPersonName(r.author);
+          const key = `${normText(r.msns)}|${cleanName}`;
+          if (!map.has(key)) {
+            map.set(key, r.msns ? `${r.author} (${r.msns})` : r.author);
+          }
+        }
+      });
+      dl.innerHTML = [...map.values()]
+        .sort((a, b) => a.localeCompare(b, 'vi'))
+        .map(v => `<option value="${v}">`)
+        .join('');
+    }
+
+    function executePersonalSearch(forcedProfile = null) {
+      const rawInput = document.getElementById('personalQueryInput').value.trim();
+      const includeCo = document.getElementById('personalIncludeCoAuthor').checked;
+
+      document.getElementById('ambiguousMatchBox').classList.add('hidden');
+      document.getElementById('personalEmptyNotice').classList.add('hidden');
+
+      if (!rawInput && !forcedProfile) {
+        clearPersonalResult();
+        return;
+      }
+
+      let targetMsns = forcedProfile ? normText(forcedProfile.msns) : '';
+      let targetName = forcedProfile ? cleanPersonName(forcedProfile.author) : '';
+
+      if (!forcedProfile) {
+        const parenMatch = rawInput.match(/\(([^)]+)\)/);
+        if (parenMatch) {
+          targetMsns = normText(parenMatch[1]);
+          targetName = cleanPersonName(rawInput.replace(/\(.*?\)/g, ''));
+        } else {
+          const cleaned = cleanPersonName(rawInput);
+          if (/^\d+$/.test(cleaned)) {
+            targetMsns = cleaned;
+          } else {
+            targetName = cleaned;
+          }
+        }
+      }
+
+      if (!forcedProfile && !targetMsns && targetName) {
+        const matchedProfiles = new Map();
+        rawRecords.forEach(r => {
+          const rClean = cleanPersonName(r.author);
+          if (rClean.includes(targetName)) {
+            const pKey = `${normText(r.msns)}|${rClean}`;
+            if (!matchedProfiles.has(pKey)) {
+              matchedProfiles.set(pKey, { msns: r.msns, author: r.author, unit: r.unit });
+            }
+          }
+        });
+
+        if (matchedProfiles.size > 1) {
+          const box = document.getElementById('ambiguousMatchBox');
+          const listEl = document.getElementById('ambiguousMatchList');
+          box.classList.remove('hidden');
+          listEl.innerHTML = [...matchedProfiles.values()].map(p => `
+            <button type="button"
+              onclick='selectAmbiguousLecturer(${JSON.stringify(p)})'
+              class="px-3 py-1.5 bg-white border border-amber-300 hover:border-blue-900 rounded text-xs font-medium text-gray-800">
+              ${p.author} ${p.msns ? `(MSNS: ${p.msns})` : ''} — ${p.unit}
+            </button>
+          `).join('');
+          document.getElementById('personalResultArea').classList.add('hidden');
