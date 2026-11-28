@@ -6,7 +6,7 @@ const APP_CONFIG = {
   // 2. Cấu hình MoMo, Zalo & Mã mở khóa tải tệp CSV
   MOMO_PHONE: '0372251694',
   ZALO_PHONE: '0372251694',
-  MOMO_QR_IMAGE: 'momo_qr.jpg', // Tên file ảnh mã QR MoMo bạn upload lên GitHub
+  MOMO_QR_IMAGE: 'momo_qr.jpg', // Đổi thành 'momo_qr.png' nếu ảnh của bạn đuôi .png
   DONATE_AMOUNT: 20000,
   UNLOCK_CODES: ['DNTU2026', 'NCKH2511', 'VIP20K'],
 
