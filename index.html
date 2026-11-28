@@ -485,89 +485,94 @@
       <div class="flex flex-wrap items-center gap-4">
         <span class="font-medium text-gray-700">Cập nhật định kỳ ngày 25 hàng tháng</span>
         <button id="btnFooterDonate" type="button" class="text-pink-700 bg-pink-50 hover:bg-pink-100 border border-pink-200 font-medium px-3 py-1 rounded-full transition">
-          Đóng góp nâng cấp hệ thống (MoMo)
+          Ủng hộ nâng cấp hệ thống (MoMo)
         </button>
       </div>
     </div>
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- MODAL MÃ QR MOMO 0372251694 (HIỂN THỊ TỰ ĐỘNG KHI BẤM TRÍCH XUẤT)     -->
+  <!-- MODAL MÃ QR MOMO 0372251694 (NHẸ NHÀNG, ĐỊNH DANH NỘI DUNG TỰ ĐỘNG)    -->
   <!-- ===================================================================== -->
   <div id="donateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
     <div class="bg-white rounded-xl max-w-md w-full shadow-2xl border border-pink-100 overflow-hidden modal-animate">
       <div class="bg-gradient-to-r from-pink-700 to-rose-600 px-5 py-4 text-white flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold leading-tight">Quét mã MoMo để tải báo cáo</h3>
-          <p class="text-xs text-pink-100 mt-0.5">Phí duy trì &amp; nâng cấp hệ thống NCKH</p>
+          <h3 class="text-base font-bold leading-tight">Tệp báo cáo đã sẵn sàng</h3>
+          <p class="text-xs text-pink-100 mt-0.5">Góc tiếp sức nâng cấp hệ thống NCKH</p>
         </div>
         <button id="btnCloseDonateModal" type="button" class="text-white/80 hover:text-white text-xl font-bold px-2 leading-none">
           ×
         </button>
       </div>
 
-      <div class="p-5 text-center space-y-4">
+      <div class="p-5 text-center space-y-3.5">
         <p id="donateFunnyMessage" class="text-xs sm:text-sm text-gray-700 leading-relaxed">
-          Việc tra cứu trực tuyến trên cổng thông tin luôn hoàn toàn miễn phí. Với tính năng <strong>trích xuất tệp dữ liệu tổng hợp (.CSV)</strong>, Quý thầy/cô vui lòng quét mã MoMo <strong>20.000đ</strong> để tiếp sức nâng cấp tính năng và duy trì hệ thống vận hành mượt mà hơn.
+          Hệ thống đã tổng hợp xong dữ liệu báo cáo. Nếu công cụ này hữu ích cho công việc của Quý thầy/cô, rất mong nhận được sự ủng hộ <strong>20.000đ</strong> qua MoMo để tiếp sức nâng cấp thêm nhiều tính năng mới!
         </p>
 
-        <!-- Khung mã QR MoMo (Ưu tiên ảnh momo_qr.png nếu có, tự động vẽ QR động nếu chưa có ảnh) -->
+        <!-- Khung mã QR MoMo -->
         <div class="bg-pink-50/70 border border-pink-200 rounded-xl p-4 flex flex-col items-center justify-center space-y-2.5">
           <div class="bg-white p-2.5 rounded-xl border border-pink-200 shadow-sm flex items-center justify-center">
             <img
               id="momoQrImage"
               src="momo_qr.png"
               alt="Mã QR MoMo 0372251694"
-              class="w-44 h-44 object-contain hidden"
+              class="w-40 h-40 object-contain hidden"
               onload="this.classList.remove('hidden'); document.getElementById('momoQrCanvas').classList.add('hidden');"
               onerror="this.classList.add('hidden'); document.getElementById('momoQrCanvas').classList.remove('hidden');"
             />
-            <div id="momoQrCanvas" class="w-44 h-44 flex items-center justify-center"></div>
+            <div id="momoQrCanvas" class="w-40 h-40 flex items-center justify-center"></div>
           </div>
 
-          <p class="text-[11px] text-pink-800 font-medium">
-            Mở ứng dụng <strong>MoMo</strong> &rarr; chọn <strong>Quét mã</strong> để chuyển <strong>20.000đ</strong>
-          </p>
-
-          <div class="bg-white w-full rounded-lg border border-pink-200 px-3.5 py-2 flex items-center justify-between">
-            <div class="text-left">
-              <p class="text-[10px] text-gray-500 uppercase font-semibold">Số điện thoại MoMo</p>
-              <p class="text-sm font-bold text-pink-700 tracking-wide font-mono">0372251694</p>
+          <!-- Thông tin SĐT & Nội dung chuyển khoản định danh tự động -->
+          <div class="bg-white w-full rounded-lg border border-pink-200 px-3.5 py-2 space-y-1.5 text-left">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-[10px] text-gray-500 uppercase font-semibold">Ví điện tử MoMo (20.000đ)</p>
+                <p class="text-sm font-bold text-pink-700 tracking-wide font-mono">0372251694</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <a
+                  id="btnOpenMomoApp"
+                  href="https://nhantien.momo.vn/0372251694/20000"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-xs font-semibold bg-pink-600 hover:bg-pink-700 text-white px-2.5 py-1.5 rounded-md transition"
+                >
+                  Mở MoMo
+                </a>
+                <button
+                  type="button"
+                  id="btnCopyMomo"
+                  class="text-xs font-semibold bg-pink-100 hover:bg-pink-200 text-pink-800 px-2.5 py-1.5 rounded-md transition"
+                >
+                  Sao chép SĐT
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <a
-                href="https://nhantien.momo.vn/0372251694/20000"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-xs font-semibold bg-pink-600 hover:bg-pink-700 text-white px-2.5 py-1.5 rounded-md transition"
-              >
-                Mở App MoMo
-              </a>
-              <button
-                type="button"
-                id="btnCopyMomo"
-                class="text-xs font-semibold bg-pink-100 hover:bg-pink-200 text-pink-800 px-2.5 py-1.5 rounded-md transition"
-              >
-                Sao chép
-              </button>
+            <div class="pt-1 border-t border-pink-100 flex items-center justify-between text-[11px]">
+              <span class="text-gray-500">Nội dung gợi ý:</span>
+              <span id="momoTransferNote" class="font-mono font-semibold text-gray-800">NCKH DNTU</span>
             </div>
           </div>
         </div>
 
+        <!-- 2 Lựa chọn nhẹ nhàng -->
         <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
           <button
-            id="btnCancelModal"
+            id="btnDownloadDirect"
             type="button"
-            class="w-full sm:w-1/3 py-2.5 px-3 rounded-lg border border-gray-300 text-xs font-medium text-gray-600 hover:bg-gray-100 transition"
+            class="w-full sm:w-1/2 py-2.5 px-3 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-100 transition"
           >
-            Để sau
+            Tải tệp trực tiếp
           </button>
           <button
             id="btnDownloadConfirmed"
             type="button"
-            class="w-full sm:w-2/3 py-2.5 px-3 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold shadow-sm transition"
+            class="w-full sm:w-1/2 py-2.5 px-3 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold shadow-sm transition"
           >
-            Xác nhận đã chuyển 20.000đ &amp; Tải tệp
+            Ủng hộ 20.000đ &amp; Tải tệp
           </button>
         </div>
       </div>
@@ -583,7 +588,6 @@
     const FILE_ISI_CANDIDATES = ['ISI_SCOPUS_26_27.xlsx', 'ISI_SCOPUS_26_27.xls'];
     const FILE_NON_ISI_CANDIDATES = ['NON_ISI_SCOPUS_26_27.xlsx', 'NON_ISI_SCOPUS_26_27.xls'];
     const MOMO_PHONE = '0372251694';
-    const MOMO_QR_PAYLOAD = '2|99|0372251694|||0|0|20000|Nang cap he thong NCKH|transfer_myqr';
 
     const FACULTIES = [
       'Khoa Kỹ thuật',
@@ -596,9 +600,9 @@
     ];
 
     const UPGRADE_MESSAGES = [
-      'Việc tra cứu trực tuyến luôn miễn phí. Để <strong>trích xuất tệp dữ liệu tổng hợp (.CSV)</strong>, Quý thầy/cô vui lòng quét mã MoMo <strong>20.000đ</strong> (SĐT: <strong>0372251694</strong>) để tiếp sức nâng cấp tính năng và duy trì hệ thống vận hành mượt mà hơn.',
-      'Dữ liệu đã được tổng hợp tự động giúp tiết kiệm thời gian xử lý. Đóng góp <strong>20.000đ</strong> qua mã QR MoMo bên dưới cho mỗi lượt tải tệp sẽ được dùng trực tiếp để nâng cấp công cụ và cập nhật dữ liệu định kỳ ngày 25 hàng tháng.',
-      'Cảm ơn Quý thầy/cô đã sử dụng hệ thống! Vui lòng quét mã QR MoMo <strong>20.000đ</strong> (SĐT: <strong>0372251694</strong>) để mở khóa tải tệp báo cáo và đồng hành cùng đội ngũ phát triển.'
+      'Hệ thống đã tổng hợp xong dữ liệu báo cáo giúp Quý thầy/cô tiết kiệm thời gian xử lý. Nếu thấy hữu ích, thầy/cô có thể tùy chọn ủng hộ <strong>20.000đ</strong> qua MoMo để tiếp sức nâng cấp thêm nhiều tính năng mới nhé!',
+      'Tệp báo cáo của Quý thầy/cô đã sẵn sàng tải về. Một phần ủng hộ nhỏ <strong>20.000đ</strong> qua MoMo (hoàn toàn tùy tâm) sẽ giúp đội ngũ phát triển duy trì và nâng cấp hệ thống ngày càng hoàn thiện hơn.',
+      'Chúc mừng các kết quả nghiên cứu của Quý thầy/cô! Thầy/cô có thể bấm tải tệp trực tiếp hoặc quét mã MoMo <strong>20.000đ</strong> bên dưới để đồng hành cùng sự phát triển của cổng thông tin.'
     ];
 
     const COLOR_ISI = '#1e3a8a';
@@ -619,27 +623,34 @@
     let rawRecords = [];
     let currentPersonalRecords = [];
     let currentPersonalFilename = 'HoSo_CaNhan';
+    let currentPersonalTransferTag = 'NCKH Ca nhan';
     let currentUnitRecords = [];
     let currentUnitFilename = 'ThongKe_DonVi';
+    let currentUnitTransferTag = 'NCKH Don vi';
     let selectedUnit = null;
     let charts = {};
     let pendingCsvDownload = null;
-    let qrRendered = false;
 
-    function ensureMomoQrRendered() {
-      if (qrRendered) return;
+    function renderMomoQrWithNote(noteText) {
       const container = document.getElementById('momoQrCanvas');
+      const noteEl = document.getElementById('momoTransferNote');
+      const appLink = document.getElementById('btnOpenMomoApp');
+
+      const cleanNote = removeAccents(noteText).replace(/[^a-zA-Z0-9\s]/g, '').trim().slice(0, 35) || 'NCKH DNTU';
+      noteEl.textContent = cleanNote;
+      appLink.href = `https://nhantien.momo.vn/${MOMO_PHONE}/20000`;
+
       if (container && typeof QRCode !== 'undefined') {
         container.innerHTML = '';
+        const payload = `2|99|${MOMO_PHONE}|||0|0|20000|${cleanNote}|transfer_myqr`;
         new QRCode(container, {
-          text: MOMO_QR_PAYLOAD,
-          width: 168,
-          height: 168,
+          text: payload,
+          width: 160,
+          height: 160,
           colorDark: '#9d174d',
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.M
         });
-        qrRendered = true;
       }
     }
 
@@ -1096,6 +1107,7 @@
       const displayUnit = forcedProfile ? forcedProfile.unit : (sample ? sample.unit : '');
 
       currentPersonalFilename = `HoSo_NCKH_${displayMsns || cleanPersonName(displayName).replace(/\s+/g, '_')}`;
+      currentPersonalTransferTag = `NCKH ${displayMsns || displayName}`;
 
       document.getElementById('personalResultArea').classList.remove('hidden');
       document.getElementById('pNameTitle').textContent = displayName;
@@ -1347,6 +1359,7 @@
       const records = rawRecords.filter(r => r.unit === unitName);
       currentUnitRecords = records;
       currentUnitFilename = `ThongKe_${unitType}_${unitName.replace(/\s+/g, '_')}`;
+      currentUnitTransferTag = `NCKH ${unitName}`;
 
       document.getElementById('unitEmptyState').classList.add('hidden');
       document.getElementById('unitResultArea').classList.remove('hidden');
@@ -1511,128 +1524,4 @@
         if (uGroup === 'OTHER_UNIT' && (r.unitType === 'FACULTY' || r.unitType === 'NNC')) return false;
         if (cat === 'INTL' && r.group !== 'INTL') return false;
         if (cat === 'ISI' && r.subType !== 'ISI') return false;
-        if (cat === 'SCOPUS' && r.subType !== 'SCOPUS') return false;
-        if (cat === 'NON_ISI' && r.group !== 'NON_ISI') return false;
-        if (q) {
-          const hay = normText(`${r.msns} ${r.author} ${r.unit} ${r.title} ${r.journal} ${r.coAuthorsDntu} ${r.note}`);
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      document.getElementById('allTableCount').textContent = `${list.length} bản ghi`;
-      document.getElementById('allTableBody').innerHTML = list.map((r, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-3 py-2.5 text-gray-500 whitespace-nowrap">${r.stt || i + 1}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap">${getCategoryBadge(r)}</td>
-          <td class="px-3 py-2.5 text-gray-600 whitespace-nowrap">${getUnitGroupLabel(r)}</td>
-          <td class="px-3 py-2.5 font-mono text-gray-600 whitespace-nowrap">${r.msns}</td>
-          <td class="px-3 py-2.5 font-medium text-gray-900">${r.author}</td>
-          <td class="px-3 py-2.5 text-gray-700">${r.unit}</td>
-          <td class="px-3 py-2.5 text-gray-800">${r.title}</td>
-          <td class="px-3 py-2.5 italic text-gray-600">${r.journal}</td>
-          <td class="px-3 py-2.5 text-center font-medium text-gray-800 whitespace-nowrap">${r.ifScore}</td>
-          <td class="px-3 py-2.5 text-gray-700">${r.role}</td>
-          <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.rank}</td>
-          <td class="px-3 py-2.5 text-right font-semibold text-emerald-800 whitespace-nowrap">${r.hours ? formatHours(r.hours) : '-'}</td>
-          <td class="px-3 py-2.5 text-right font-semibold text-purple-900 whitespace-nowrap">${r.payment > 0 ? formatMoney(r.payment) : (r.paymentRaw || '-')}</td>
-          <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.pubTime}</td>
-          <td class="px-3 py-2.5 font-mono text-gray-600 whitespace-nowrap">${r.issn}</td>
-          <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.status}</td>
-          <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.sdgs}</td>
-          <td class="px-3 py-2.5 text-gray-600">${r.coAuthorsDntu}</td>
-          <td class="px-3 py-2.5 text-gray-600">${r.coAuthorsStudent}</td>
-          <td class="px-3 py-2.5 text-gray-500">${r.note}</td>
-        </tr>
-      `).join('');
-    }
-
-    document.getElementById('allUnitGroupFilter').addEventListener('change', renderAllTable);
-    document.getElementById('allCategoryFilter').addEventListener('change', renderAllTable);
-    document.getElementById('allSearchInput').addEventListener('input', renderAllTable);
-
-    /* ================= XUẤT CSV & MODAL QR MOMO 0372251694 ================= */
-    function executeCsvDownload(records, filename) {
-      const headers = ['STT','Danh mục','Khối đơn vị','MSNS','Họ và tên','Đơn vị','Tên bài','Tên tạp chí/Hội thảo','IF','Vai trò','Loại/Hạng','Số tiết NCKH','Tính tiền (VNĐ)','Thời gian công bố','ISSN/ISBN','Tình trạng','17 SDGs','Đồng tác giả DNTU','Đồng tác giả sinh viên','Ghi chú'];
-      const rows = records.map((r, i) => [
-        r.stt || i + 1,
-        getCategoryLabel(r),
-        getUnitGroupLabel(r),
-        r.msns, r.author, r.unit, r.title, r.journal, r.ifScore, r.role, r.rank,
-        r.hours || '', r.payment || r.paymentRaw || '',
-        r.pubTime, r.issn, r.status, r.sdgs, r.coAuthorsDntu, r.coAuthorsStudent, r.note
-      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
-
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${filename}_${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
-    }
-
-    function openDonateModal(records = null, filename = null) {
-      ensureMomoQrRendered();
-
-      if (records && filename) {
-        pendingCsvDownload = { records, filename };
-        document.getElementById('btnDownloadConfirmed').textContent = 'Xác nhận đã chuyển 20.000đ & Tải tệp';
-      } else {
-        pendingCsvDownload = null;
-        document.getElementById('btnDownloadConfirmed').textContent = 'Xác nhận đã đóng góp';
-      }
-
-      const randomQuote = UPGRADE_MESSAGES[Math.floor(Math.random() * UPGRADE_MESSAGES.length)];
-      document.getElementById('donateFunnyMessage').innerHTML = randomQuote;
-
-      const modal = document.getElementById('donateModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeDonateModal() {
-      const modal = document.getElementById('donateModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function showThankYouToast() {
-      const toast = document.getElementById('thankYouToast');
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 4500);
-    }
-
-    document.getElementById('btnCopyMomo').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(MOMO_PHONE);
-        const btn = document.getElementById('btnCopyMomo');
-        btn.textContent = 'Đã sao chép!';
-        setTimeout(() => { btn.textContent = 'Sao chép'; }, 2000);
-      } catch (e) {
-        alert('Số điện thoại MoMo: ' + MOMO_PHONE);
-      }
-    });
-
-    document.getElementById('btnExportPersonalCsv').addEventListener('click', () => openDonateModal(currentPersonalRecords, currentPersonalFilename));
-    document.getElementById('btnExportUnitCsv').addEventListener('click', () => openDonateModal(currentUnitRecords, currentUnitFilename));
-    document.getElementById('btnExportAllCsv').addEventListener('click', () => openDonateModal(rawRecords, 'ToanBo_NCKH_DNTU'));
-    document.getElementById('btnFooterDonate').addEventListener('click', () => openDonateModal(null, null));
-
-    document.getElementById('btnCloseDonateModal').addEventListener('click', closeDonateModal);
-    document.getElementById('btnCancelModal').addEventListener('click', closeDonateModal);
-    document.getElementById('donateModal').addEventListener('click', (e) => {
-      if (e.target.id === 'donateModal') closeDonateModal();
-    });
-
-    document.getElementById('btnDownloadConfirmed').addEventListener('click', () => {
-      if (pendingCsvDownload) {
-        executeCsvDownload(pendingCsvDownload.records, pendingCsvDownload.filename);
-      }
-      closeDonateModal();
-      showThankYouToast();
-    });
-
-    window.addEventListener('DOMContentLoaded', loadFromRepo);
-  </script>
-</body>
-</html>
+        if (cat === 'SCOPUS'
