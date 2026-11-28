@@ -893,7 +893,7 @@ function setupMomoModalContent(noteText) {
   const phone = SAFE_CONFIG.MOMO_PHONE || '0372251694';
   const zaloPhone = SAFE_CONFIG.ZALO_PHONE || phone;
   const amount = SAFE_CONFIG.DONATE_AMOUNT || 20000;
-  const qrFile = SAFE_CONFIG.MOMO_QR_IMAGE || 'momo_qr.png';
+  const qrFile = SAFE_CONFIG.MOMO_QR_IMAGE || 'momo_qr.jpg';
 
   const cleanNote = removeAccents(noteText).trim() || 'NCKH DNTU - Zalo [SDT]';
   phoneEl.textContent = phone;
