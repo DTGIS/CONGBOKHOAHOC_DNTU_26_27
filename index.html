@@ -1608,4 +1608,30 @@
     document.getElementById('btnFooterDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho web NCKH', 'Footer'));
 
     document.getElementById('btnCloseDonateModal').addEventListener('click', closeDonateModal);
-    document.getElementById('donateModal').addEventListener('
+    document.getElementById('donateModal').addEventListener('click', (e) => {
+      if (e.target.id === 'donateModal') closeDonateModal();
+    });
+
+    document.getElementById('btnDownloadDirect').addEventListener('click', () => {
+      if (pendingCsvDownload) {
+        logDownloadEvent('Tải trực tiếp (Không quét)');
+        executeCsvDownload(pendingCsvDownload.records, pendingCsvDownload.filename);
+      }
+      closeDonateModal();
+    });
+
+    document.getElementById('btnDownloadConfirmed').addEventListener('click', () => {
+      if (pendingCsvDownload) {
+        logDownloadEvent('Bấm Ủng hộ 20k & Tải');
+        executeCsvDownload(pendingCsvDownload.records, pendingCsvDownload.filename);
+      }
+      closeDonateModal();
+      const toast = document.getElementById('thankYouToast');
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4000);
+    });
+
+    window.addEventListener('DOMContentLoaded', loadFromRepo);
+  </script>
+</body>
+</html>
