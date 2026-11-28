@@ -1,1 +1,862 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thống kê Công bố Khoa học — Trường Đại học Công nghệ Đồng Nai (2026–2027)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8f9fa;
+      color: #111827;
+    }
+    .table-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .tab-active {
+      border-bottom: 2px solid #1e3a8a;
+      color: #1e3a8a;
+      font-weight: 600;
+    }
+    .tab-inactive {
+      border-bottom: 2px solid transparent;
+      color: #6b7280;
+    }
+    .tab-inactive:hover { color: #111827; }
+  </style>
+</head>
+<body class="antialiased">
 
+  <!-- Thanh tiêu đề hành chính -->
+  <header class="bg-white border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-blue-900">
+          Trường Đại học Công nghệ Đồng Nai • Phòng Khoa học Công nghệ
+        </p>
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1">
+          Thống kê Công bố Khoa học Giai đoạn 2026–2027
+        </h1>
+        <p class="text-xs text-gray-500 mt-1">
+          Dữ liệu tổng hợp từ <code>ISI_SCOPUS_26_27.xlsx</code> và <code>NON_ISI_SCOPUS_26_27.xlsx</code>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span id="loadStatus" class="text-xs text-gray-600 bg-gray-100 px-3 py-2 rounded border border-gray-200">
+          Đang tải dữ liệu...
+        </span>
+        <label class="cursor-pointer text-xs font-medium text-gray-700 bg-white border border-gray-300 px-3 py-2 rounded hover:bg-gray-50 transition">
+          Chọn tệp Excel cục bộ
+          <input type="file" id="manualFiles" multiple accept=".xlsx,.xls" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+    <!-- PHẦN 1: TỔNG QUAN TOÀN TRƯỜNG -->
+    <section class="space-y-4">
+      <div class="border-b border-gray-200 pb-2 flex items-baseline justify-between">
+        <h2 class="text-base font-bold uppercase tracking-wide text-gray-900">
+          I. Tổng quan toàn trường
+        </h2>
+        <span class="text-xs text-gray-500">Số liệu cộng gộp từ toàn bộ danh mục</span>
+      </div>
+
+      <!-- 4 Chỉ số chính -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded border border-gray-200">
+          <p class="text-xs font-medium text-gray-500 uppercase">Tổng số công bố</p>
+          <p id="ovTotal" class="text-3xl font-bold text-gray-900 mt-2">0</p>
+          <p id="ovUnique" class="text-xs text-gray-400 mt-1">0 bài không trùng tên</p>
+        </div>
+        <div class="bg-white p-5 rounded border border-gray-200">
+          <p class="text-xs font-medium text-gray-500 uppercase">Tạp chí ISI / Scopus</p>
+          <p id="ovIsi" class="text-3xl font-bold text-blue-900 mt-2">0</p>
+          <p id="ovIsiPct" class="text-xs text-gray-400 mt-1">0% tổng số bài</p>
+        </div>
+        <div class="bg-white p-5 rounded border border-gray-200">
+          <p class="text-xs font-medium text-gray-500 uppercase">Tạp chí khác / Hội thảo</p>
+          <p id="ovNonIsi" class="text-3xl font-bold text-slate-700 mt-2">0</p>
+          <p id="ovNonIsiPct" class="text-xs text-gray-400 mt-1">0% tổng số bài</p>
+        </div>
+        <div class="bg-white p-5 rounded border border-gray-200">
+          <p class="text-xs font-medium text-gray-500 uppercase">Tác giả tham gia</p>
+          <p id="ovAuthors" class="text-3xl font-bold text-gray-900 mt-2">0</p>
+          <p class="text-xs text-gray-400 mt-1">Cán bộ, giảng viên DNTU</p>
+        </div>
+      </div>
+
+      <!-- 2 Biểu đồ tổng quan -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-5 rounded border border-gray-200 lg:col-span-2">
+          <h3 class="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-4">
+            Phân bổ số lượng công bố theo 7 Khoa
+          </h3>
+          <div class="h-72">
+            <canvas id="chartOvFaculties"></canvas>
+          </div>
+        </div>
+        <div class="bg-white p-5 rounded border border-gray-200">
+          <h3 class="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-4">
+            Cơ cấu theo Loại / Hạng
+          </h3>
+          <div class="h-72">
+            <canvas id="chartOvRank"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 2: TRA CỨU & THỐNG KÊ RIÊNG -->
+    <section class="space-y-4">
+      <div class="border-b border-gray-200 pb-2 flex items-baseline justify-between">
+        <h2 class="text-base font-bold uppercase tracking-wide text-gray-900">
+          II. Tra cứu và thống kê chi tiết theo đơn vị / cá nhân
+        </h2>
+        <span class="text-xs text-gray-500">Chọn Khoa hoặc nhập tên Giảng viên</span>
+      </div>
+
+      <div class="bg-white rounded border border-gray-200">
+        <!-- Thanh chuyển chế độ dạng tab cổ điển -->
+        <div class="px-5 border-b border-gray-200 flex items-center justify-between">
+          <div class="flex gap-6">
+            <button id="tabModeFaculty" class="py-3.5 text-sm tab-active transition">
+              Thống kê theo Khoa
+            </button>
+            <button id="tabModeLecturer" class="py-3.5 text-sm tab-inactive transition">
+              Thống kê theo Giảng viên
+            </button>
+          </div>
+          <button id="btnClearCustom" class="text-xs text-gray-500 hover:text-gray-900 hidden">
+            Đặt lại lựa chọn
+          </button>
+        </div>
+
+        <!-- Khung chọn Khoa -->
+        <div id="inputBoxFaculty" class="p-5 bg-gray-50 border-b border-gray-200">
+          <p class="text-xs font-medium text-gray-600 mb-2.5">Chọn đơn vị trực thuộc:</p>
+          <div id="facultyButtons" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Khung nhập Giảng viên -->
+        <div id="inputBoxLecturer" class="p-5 bg-gray-50 border-b border-gray-200 hidden">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1.5">
+                Họ và tên hoặc Mã số nhân sự (MSNS):
+              </label>
+              <input type="text" id="gvInput" list="gvSuggestions" placeholder="Nhập họ tên hoặc MSNS để tra cứu..."
+                class="w-full rounded border-gray-300 border px-3.5 py-2 text-sm bg-white focus:border-blue-900 focus:outline-none" />
+              <datalist id="gvSuggestions"></datalist>
+            </div>
+            <div>
+              <label class="inline-flex items-center gap-2 text-xs text-gray-700 cursor-pointer bg-white px-3.5 py-2.5 rounded border border-gray-300 w-full">
+                <input type="checkbox" id="gvCoAuthorCheck" checked class="rounded text-blue-900 focus:ring-0" />
+                <span>Tính cả bài ở mục Đồng tác giả DNTU</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trạng thái chờ -->
+        <div id="customEmptyState" class="py-12 px-4 text-center">
+          <p class="text-sm text-gray-500">
+            Vui lòng chọn một Khoa hoặc nhập thông tin Giảng viên phía trên để hiển thị biểu đồ và danh mục công bố riêng.
+          </p>
+        </div>
+
+        <!-- Khu vực kết quả riêng -->
+        <div id="customResultArea" class="p-5 space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-gray-200">
+            <div>
+              <p id="customBadge" class="text-[11px] font-semibold uppercase tracking-wider text-blue-900">ĐƠN VỊ</p>
+              <h3 id="customSubjectTitle" class="text-lg font-bold text-gray-900 mt-0.5">-</h3>
+              <p id="customSubjectSub" class="text-xs text-gray-500 mt-0.5">-</p>
+            </div>
+            <button id="btnExportCustomCsv" class="self-start sm:self-auto text-xs font-medium text-white bg-blue-900 hover:bg-blue-950 px-4 py-2 rounded transition">
+              Xuất tệp CSV mục này
+            </button>
+          </div>
+
+          <!-- 4 KPI riêng -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-gray-50 p-3.5 rounded border border-gray-200">
+              <p class="text-xs text-gray-500">Tổng số bài</p>
+              <p id="cTotal" class="text-2xl font-bold text-gray-900 mt-1">0</p>
+            </div>
+            <div class="bg-gray-50 p-3.5 rounded border border-gray-200">
+              <p class="text-xs text-gray-500">ISI / Scopus</p>
+              <p id="cIsi" class="text-2xl font-bold text-blue-900 mt-1">0</p>
+            </div>
+            <div class="bg-gray-50 p-3.5 rounded border border-gray-200">
+              <p class="text-xs text-gray-500">Tạp chí khác / Hội thảo</p>
+              <p id="cNonIsi" class="text-2xl font-bold text-slate-700 mt-1">0</p>
+            </div>
+            <div class="bg-gray-50 p-3.5 rounded border border-gray-200">
+              <p id="cFourthLabel" class="text-xs text-gray-500">Chỉ số phụ</p>
+              <p id="cFourthVal" class="text-xl font-bold text-gray-900 mt-1">0</p>
+            </div>
+          </div>
+
+          <!-- 2 Biểu đồ riêng -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="border border-gray-200 rounded p-4">
+              <h4 id="cChart1Title" class="text-xs font-semibold text-gray-700 uppercase mb-3">Biểu đồ 1</h4>
+              <div class="h-64">
+                <canvas id="chartCustom1"></canvas>
+              </div>
+            </div>
+            <div class="border border-gray-200 rounded p-4">
+              <h4 id="cChart2Title" class="text-xs font-semibold text-gray-700 uppercase mb-3">Biểu đồ 2</h4>
+              <div class="h-64">
+                <canvas id="chartCustom2"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bảng danh sách bài báo riêng -->
+          <div>
+            <h4 id="cTableTitle" class="text-xs font-semibold text-gray-700 uppercase mb-2.5">Danh mục công bố chi tiết</h4>
+            <div class="table-scroll overflow-x-auto max-h-96 border border-gray-200 rounded">
+              <table class="w-full text-xs text-left">
+                <thead class="text-gray-600 uppercase bg-gray-100 sticky top-0 border-b border-gray-200">
+                  <tr>
+                    <th class="px-3 py-2.5 font-semibold">STT</th>
+                    <th class="px-3 py-2.5 font-semibold">Danh mục</th>
+                    <th class="px-3 py-2.5 font-semibold min-w-[140px]">Họ và tên</th>
+                    <th class="px-3 py-2.5 font-semibold min-w-[240px]">Tên bài báo</th>
+                    <th class="px-3 py-2.5 font-semibold min-w-[170px]">Tạp chí / Hội thảo</th>
+                    <th class="px-3 py-2.5 font-semibold">Vai trò</th>
+                    <th class="px-3 py-2.5 font-semibold">Loại / Hạng</th>
+                    <th class="px-3 py-2.5 font-semibold">Thời gian</th>
+                    <th class="px-3 py-2.5 font-semibold min-w-[140px]">Đồng tác giả DNTU</th>
+                  </tr>
+                </thead>
+                <tbody id="customTableBody" class="divide-y divide-gray-200"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 3: TOÀN BỘ DỮ LIỆU GỐC -->
+    <section class="space-y-3">
+      <div class="border-b border-gray-200 pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold uppercase tracking-wide text-gray-900">
+            III. Danh mục dữ liệu gốc toàn trường
+          </h2>
+          <p id="allTableCount" class="text-xs text-gray-500">0 bản ghi</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="allSearchInput" placeholder="Tìm nhanh trong bảng..."
+            class="rounded border-gray-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none" />
+          <button id="btnExportAllCsv" class="text-xs font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 px-3 py-1.5 rounded transition">
+            Xuất toàn bộ CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded border border-gray-200 table-scroll overflow-x-auto max-h-96">
+        <table class="w-full text-xs text-left">
+          <thead class="text-gray-600 uppercase bg-gray-100 sticky top-0 border-b border-gray-200">
+            <tr>
+              <th class="px-3 py-2.5 font-semibold">STT</th>
+              <th class="px-3 py-2.5 font-semibold">Danh mục</th>
+              <th class="px-3 py-2.5 font-semibold">MSNS</th>
+              <th class="px-3 py-2.5 font-semibold min-w-[140px]">Họ và tên</th>
+              <th class="px-3 py-2.5 font-semibold min-w-[130px]">Đơn vị</th>
+              <th class="px-3 py-2.5 font-semibold min-w-[240px]">Tên bài báo</th>
+              <th class="px-3 py-2.5 font-semibold min-w-[170px]">Tạp chí / Hội thảo</th>
+              <th class="px-3 py-2.5 font-semibold">IF</th>
+              <th class="px-3 py-2.5 font-semibold">Vai trò</th>
+              <th class="px-3 py-2.5 font-semibold">Loại / Hạng</th>
+              <th class="px-3 py-2.5 font-semibold">Thời gian</th>
+              <th class="px-3 py-2.5 font-semibold">ISSN/ISBN</th>
+              <th class="px-3 py-2.5 font-semibold">Tình trạng</th>
+              <th class="px-3 py-2.5 font-semibold">Tính tiền</th>
+              <th class="px-3 py-2.5 font-semibold">17 SDGs</th>
+              <th class="px-3 py-2.5 font-semibold">Đồng tác giả DNTU</th>
+              <th class="px-3 py-2.5 font-semibold">Đồng tác giả SV</th>
+            </tr>
+          </thead>
+          <tbody id="allTableBody" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-gray-200 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-xs text-gray-500 flex justify-between">
+      <span>Phòng Khoa học Công nghệ — Trường Đại học Công nghệ Đồng Nai</span>
+      <span>Cập nhật định kỳ hàng tháng</span>
+    </div>
+  </footer>
+
+  <script>
+    const FILE_ISI = 'ISI_SCOPUS_26_27.xlsx';
+    const FILE_NON_ISI = 'NON_ISI_SCOPUS_26_27.xlsx';
+
+    const FACULTIES = [
+      'Kỹ thuật',
+      'Kinh tế',
+      'Khoa học cơ bản',
+      'Ngoại ngữ',
+      'Truyền thông - Thiết kế',
+      'Công nghệ',
+      'Công nghệ thông tin'
+    ];
+
+    // Bảng màu trầm, chuẩn báo cáo học thuật
+    const COLOR_PRIMARY = '#1e3a8a';   // Xanh navy đậm (ISI/Scopus)
+    const COLOR_SECONDARY = '#64748b'; // Xám đá (Tạp chí khác/HT)
+    const PALETTE_ACADEMIC = ['#1e3a8a', '#2563eb', '#475569', '#0f766e', '#64748b', '#94a3b8', '#cbd5e1'];
+
+    let rawRecords = [];
+    let currentCustomRecords = [];
+    let currentCustomFilename = 'ThongKe_Rieng';
+    let selectedFaculty = null;
+    let charts = {};
+
+    function normText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[-–—]/g, ' ')
+        .replace(/\r?\n|\r/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function standardizeFaculty(rawUnit) {
+      const n = normText(rawUnit).replace(/^khoa\s+/, '');
+      if (!n) return '';
+      const sortedFacs = [...FACULTIES].sort((a, b) => b.length - a.length);
+      for (const f of sortedFacs) {
+        const nf = normText(f);
+        if (n === nf || n.includes(nf)) return f;
+      }
+      return String(rawUnit).trim();
+    }
+
+    function getField(row, candidates) {
+      const keys = Object.keys(row);
+      for (const cand of candidates) {
+        const normCand = normText(cand);
+        const foundKey = keys.find(k => normText(k) === normCand);
+        if (foundKey && row[foundKey] !== undefined && row[foundKey] !== null && String(row[foundKey]).trim() !== '') {
+          return String(row[foundKey]).trim();
+        }
+      }
+      return '';
+    }
+
+    function mapRow(row, sourceType) {
+      const title = getField(row, ['Tên bài', 'Ten bai']);
+      const author = getField(row, ['Họ Và Tên', 'Họ và Tên', 'Ho va ten']);
+      if (!title && !author) return null;
+
+      const rawUnit = getField(row, ['Đơn Vị', 'Đơn vị', 'Khoa']);
+      const unit = standardizeFaculty(rawUnit) || (sourceType === 'NON_ISI' ? 'Chưa phân đơn vị' : 'Đơn vị khác');
+
+      return {
+        source: sourceType,
+        stt: getField(row, ['STT']),
+        msns: getField(row, ['MSNS']),
+        author: author || 'Chưa rõ',
+        unit: unit,
+        title: title,
+        journal: getField(row, ['Tên tạp chí', 'Tên tạp chí/Hội thảo', 'Tên tạp chí / Hội thảo']),
+        ifScore: getField(row, ['IF']),
+        role: getField(row, ['Vai trò']) || 'Chưa rõ',
+        pubTime: getField(row, ['Thời gian công bố', 'Thoi gian cong bo']),
+        issn: getField(row, ['ISSN/ISBN', 'ISSN', 'ISBN']),
+        rank: getField(row, ['Loại/Hạng', 'Loại', 'Hạng']) || (sourceType === 'NON_ISI' ? 'Tạp chí/HT khác' : 'Chưa phân hạng'),
+        status: getField(row, ['Tình trạng']),
+        acceptance: getField(row, ['Hình thức nghiệm', 'Hình thức nghiệm thu']),
+        payment: getField(row, ['Tính tiền (nếu có)', 'Tính tiền']),
+        sdgs: getField(row, ['17 SDGs', 'SDGs']),
+        coAuthorsDntu: getField(row, ['Đồng tác giả DNTU']),
+        coAuthorsStudent: getField(row, ['Đồng tác giả sinh viên'])
+      };
+    }
+
+    function parseWorkbook(arrayBuffer, sourceType) {
+      const wb = XLSX.read(arrayBuffer, { type: 'array' });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+      return jsonRows.map(r => mapRow(r, sourceType)).filter(Boolean);
+    }
+
+    async function fetchExcel(url, sourceType) {
+      const res = await fetch(`${url}?v=${Date.now()}`);
+      if (!res.ok) throw new Error(`Không tìm thấy ${url}`);
+      const buf = await res.arrayBuffer();
+      return parseWorkbook(buf, sourceType);
+    }
+
+    function enrichMissingUnits(records) {
+      const authorUnitMap = {};
+      records.forEach(r => {
+        if (FACULTIES.includes(r.unit)) {
+          if (r.msns) authorUnitMap[normText(r.msns)] = r.unit;
+          if (r.author) authorUnitMap[normText(r.author)] = r.unit;
+        }
+      });
+      records.forEach(r => {
+        if (!FACULTIES.includes(r.unit)) {
+          const inferred = authorUnitMap[normText(r.msns)] || authorUnitMap[normText(r.author)];
+          if (inferred) r.unit = inferred;
+        }
+      });
+    }
+
+    async function loadFromRepo() {
+      const statusEl = document.getElementById('loadStatus');
+      try {
+        const [isiRes, nonIsiRes] = await Promise.allSettled([
+          fetchExcel(FILE_ISI, 'ISI_SCOPUS'),
+          fetchExcel(FILE_NON_ISI, 'NON_ISI')
+        ]);
+
+        let combined = [];
+        let loaded = [];
+        if (isiRes.status === 'fulfilled') {
+          combined = combined.concat(isiRes.value);
+          loaded.push(`ISI/Scopus: ${isiRes.value.length}`);
+        }
+        if (nonIsiRes.status === 'fulfilled') {
+          combined = combined.concat(nonIsiRes.value);
+          loaded.push(`Khác: ${nonIsiRes.value.length}`);
+        }
+
+        if (combined.length > 0) {
+          enrichMissingUnits(combined);
+          rawRecords = combined;
+          statusEl.textContent = `Đã đồng bộ (${loaded.join(' | ')})`;
+          initPage();
+        } else {
+          statusEl.textContent = 'Chưa có dữ liệu tự động — Vui lòng chọn tệp Excel cục bộ';
+          renderFacultyButtons();
+        }
+      } catch (err) {
+        statusEl.textContent = `Lỗi nạp dữ liệu: ${err.message}`;
+      }
+    }
+
+    document.getElementById('manualFiles').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      let combined = [];
+      let names = [];
+      for (const f of files) {
+        const buf = await f.arrayBuffer();
+        const type = f.name.toUpperCase().includes('NON_ISI') ? 'NON_ISI' : 'ISI_SCOPUS';
+        const rows = parseWorkbook(buf, type);
+        combined = combined.concat(rows);
+        names.push(`${f.name}: ${rows.length}`);
+      }
+      enrichMissingUnits(combined);
+      rawRecords = combined;
+      document.getElementById('loadStatus').textContent = `Đã nạp (${names.join(' | ')})`;
+      initPage();
+    });
+
+    function renderChart(id, config) {
+      if (charts[id]) charts[id].destroy();
+      const ctx = document.getElementById(id).getContext('2d');
+      charts[id] = new Chart(ctx, config);
+    }
+
+    function initPage() {
+      renderOverview();
+      renderFacultyButtons();
+      buildLecturerSuggestions();
+      renderAllTable();
+    }
+
+    /* PHẦN 1: TỔNG QUAN */
+    function renderOverview() {
+      const total = rawRecords.length;
+      const isi = rawRecords.filter(r => r.source === 'ISI_SCOPUS').length;
+      const nonIsi = rawRecords.filter(r => r.source === 'NON_ISI').length;
+      const uniqueTitles = new Set(rawRecords.map(r => r.title.toLowerCase().trim()).filter(Boolean)).size;
+      const uniqueAuthors = new Set(rawRecords.map(r => (r.msns || r.author).toLowerCase().trim()).filter(Boolean)).size;
+
+      document.getElementById('ovTotal').textContent = total;
+      document.getElementById('ovUnique').textContent = `${uniqueTitles} bài không trùng tên`;
+      document.getElementById('ovIsi').textContent = isi;
+      document.getElementById('ovIsiPct').textContent = total ? `${((isi / total) * 100).toFixed(1)}% tổng số bài` : '0%';
+      document.getElementById('ovNonIsi').textContent = nonIsi;
+      document.getElementById('ovNonIsiPct').textContent = total ? `${((nonIsi / total) * 100).toFixed(1)}% tổng số bài` : '0%';
+      document.getElementById('ovAuthors').textContent = uniqueAuthors;
+
+      const isiByFac = FACULTIES.map(f => rawRecords.filter(r => r.unit === f && r.source === 'ISI_SCOPUS').length);
+      const nonByFac = FACULTIES.map(f => rawRecords.filter(r => r.unit === f && r.source === 'NON_ISI').length);
+
+      renderChart('chartOvFaculties', {
+        type: 'bar',
+        data: {
+          labels: FACULTIES,
+          datasets: [
+            { label: 'ISI / Scopus', data: isiByFac, backgroundColor: COLOR_PRIMARY },
+            { label: 'Tạp chí khác / Hội thảo', data: nonByFac, backgroundColor: COLOR_SECONDARY }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+
+      const rankMap = {};
+      rawRecords.forEach(r => { rankMap[r.rank] = (rankMap[r.rank] || 0) + 1; });
+      const rankEntries = Object.entries(rankMap).sort((a, b) => b[1] - a[1]);
+
+      renderChart('chartOvRank', {
+        type: 'doughnut',
+        data: {
+          labels: rankEntries.map(e => e[0]),
+          datasets: [{
+            data: rankEntries.map(e => e[1]),
+            backgroundColor: PALETTE_ACADEMIC,
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    /* PHẦN 2: THỐNG KÊ RIÊNG */
+    function renderFacultyButtons() {
+      const container = document.getElementById('facultyButtons');
+      container.innerHTML = FACULTIES.map(f => {
+        const isActive = selectedFaculty === f;
+        return `
+          <button onclick="openFacultyStats('${f}')"
+            class="px-3.5 py-2 rounded text-xs font-medium border transition ${
+              isActive
+                ? 'bg-blue-900 text-white border-blue-900'
+                : 'bg-white text-gray-700 border-gray-300 hover:border-blue-900 hover:text-blue-900'
+            }">
+            ${f}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.openFacultyStats = function(facName) {
+      selectedFaculty = facName;
+      renderFacultyButtons();
+
+      const records = rawRecords.filter(r => r.unit === facName);
+      currentCustomRecords = records;
+      currentCustomFilename = `ThongKe_Khoa_${facName.replace(/\s+/g, '_')}`;
+
+      document.getElementById('customEmptyState').classList.add('hidden');
+      document.getElementById('customResultArea').classList.remove('hidden');
+      document.getElementById('btnClearCustom').classList.remove('hidden');
+
+      document.getElementById('customBadge').textContent = 'BÁO CÁO ĐƠN VỊ';
+      document.getElementById('customSubjectTitle').textContent = `Khoa ${facName}`;
+      const authorsCount = new Set(records.map(r => (r.msns || r.author).toLowerCase())).size;
+      document.getElementById('customSubjectSub').textContent = `Tổng số ${authorsCount} giảng viên có công bố trong giai đoạn`;
+
+      const isiCount = records.filter(r => r.source === 'ISI_SCOPUS').length;
+      const nonIsiCount = records.filter(r => r.source === 'NON_ISI').length;
+
+      document.getElementById('cTotal').textContent = records.length;
+      document.getElementById('cIsi').textContent = isiCount;
+      document.getElementById('cNonIsi').textContent = nonIsiCount;
+      document.getElementById('cFourthLabel').textContent = 'Số giảng viên công bố';
+      document.getElementById('cFourthVal').textContent = authorsCount;
+
+      document.getElementById('cChart1Title').textContent = `Số lượng công bố theo Giảng viên — Khoa ${facName}`;
+      const gvMap = {};
+      records.forEach(r => {
+        if (!gvMap[r.author]) gvMap[r.author] = { isi: 0, non: 0 };
+        if (r.source === 'ISI_SCOPUS') gvMap[r.author].isi++;
+        else gvMap[r.author].non++;
+      });
+      const sortedGv = Object.entries(gvMap).sort((a, b) => (b[1].isi + b[1].non) - (a[1].isi + a[1].non));
+
+      renderChart('chartCustom1', {
+        type: 'bar',
+        data: {
+          labels: sortedGv.length ? sortedGv.map(g => g[0]) : ['Chưa có dữ liệu'],
+          datasets: [
+            { label: 'ISI / Scopus', data: sortedGv.map(g => g[1].isi), backgroundColor: COLOR_PRIMARY },
+            { label: 'Tạp chí khác / Hội thảo', data: sortedGv.map(g => g[1].non), backgroundColor: COLOR_SECONDARY }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
+            y: { stacked: true, grid: { display: false } }
+          }
+        }
+      });
+
+      document.getElementById('cChart2Title').textContent = `Cơ cấu Loại / Hạng — Khoa ${facName}`;
+      const rankMap = {};
+      records.forEach(r => { rankMap[r.rank] = (rankMap[r.rank] || 0) + 1; });
+      const rankEntries = Object.entries(rankMap);
+
+      renderChart('chartCustom2', {
+        type: 'doughnut',
+        data: {
+          labels: rankEntries.length ? rankEntries.map(e => e[0]) : ['Chưa có dữ liệu'],
+          datasets: [{
+            data: rankEntries.length ? rankEntries.map(e => e[1]) : [1],
+            backgroundColor: rankEntries.length ? PALETTE_ACADEMIC : ['#e5e7eb'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+        }
+      });
+
+      renderCustomTable(records, `Danh mục công bố — Khoa ${facName} (${records.length} bài)`);
+    };
+
+    function buildLecturerSuggestions() {
+      const dl = document.getElementById('gvSuggestions');
+      const set = new Set();
+      rawRecords.forEach(r => {
+        if (r.author && r.author !== 'Chưa rõ') {
+          set.add(r.msns ? `${r.author} (${r.msns})` : r.author);
+        }
+      });
+      dl.innerHTML = [...set].sort((a, b) => a.localeCompare(b, 'vi')).map(v => `<option value="${v}">`).join('');
+    }
+
+    function openLecturerStats() {
+      const rawVal = document.getElementById('gvInput').value.trim();
+      if (!rawVal) {
+        closeCustomResult();
+        return;
+      }
+
+      const includeCo = document.getElementById('gvCoAuthorCheck').checked;
+      const nameQuery = rawVal.replace(/\(.*?\)/g, '').trim().toLowerCase();
+      const msnsMatch = rawVal.match(/\((.*?)\)/);
+      const msnsQuery = msnsMatch ? msnsMatch[1].trim().toLowerCase() : nameQuery;
+
+      let mainCount = 0;
+      let coCount = 0;
+
+      const records = rawRecords.filter(r => {
+        const isMain = r.author.toLowerCase().includes(nameQuery) || (r.msns && r.msns.toLowerCase() === msnsQuery);
+        const isCo = includeCo && r.coAuthorsDntu && r.coAuthorsDntu.toLowerCase().includes(nameQuery);
+        if (isMain) { mainCount++; return true; }
+        if (isCo) { coCount++; return true; }
+        return false;
+      });
+
+      currentCustomRecords = records;
+      currentCustomFilename = `ThongKe_GV_${nameQuery.replace(/\s+/g, '_')}`;
+
+      document.getElementById('customEmptyState').classList.add('hidden');
+      document.getElementById('customResultArea').classList.remove('hidden');
+      document.getElementById('btnClearCustom').classList.remove('hidden');
+
+      const sample = records.find(r => r.author.toLowerCase().includes(nameQuery)) || records[0];
+      const displayName = sample ? sample.author : rawVal;
+      const displayUnit = sample ? `Đơn vị: ${sample.unit}${sample.msns ? ' | MSNS: ' + sample.msns : ''}` : 'Không tìm thấy dữ liệu tương ứng';
+
+      document.getElementById('customBadge').textContent = 'HỒ SƠ CÔNG BỐ CÁ NHÂN';
+      document.getElementById('customSubjectTitle').textContent = displayName;
+      document.getElementById('customSubjectSub').textContent = displayUnit;
+
+      document.getElementById('cTotal').textContent = records.length;
+      document.getElementById('cIsi').textContent = records.filter(r => r.source === 'ISI_SCOPUS').length;
+      document.getElementById('cNonIsi').textContent = records.filter(r => r.source === 'NON_ISI').length;
+      document.getElementById('cFourthLabel').textContent = 'Đứng tên chính / Đồng tác giả';
+      document.getElementById('cFourthVal').textContent = `${mainCount} / ${coCount}`;
+
+      document.getElementById('cChart1Title').textContent = `Cơ cấu Loại / Hạng — ${displayName}`;
+      const rankMap = {};
+      records.forEach(r => { rankMap[r.rank] = (rankMap[r.rank] || 0) + 1; });
+      const rankEntries = Object.entries(rankMap);
+
+      renderChart('chartCustom1', {
+        type: 'doughnut',
+        data: {
+          labels: rankEntries.length ? rankEntries.map(e => e[0]) : ['Chưa có dữ liệu'],
+          datasets: [{
+            data: rankEntries.length ? rankEntries.map(e => e[1]) : [1],
+            backgroundColor: rankEntries.length ? PALETTE_ACADEMIC : ['#e5e7eb'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+        }
+      });
+
+      document.getElementById('cChart2Title').textContent = `Phân bổ theo Vai trò — ${displayName}`;
+      const roleMap = {};
+      records.forEach(r => {
+        const isCoOnly = !(r.author.toLowerCase().includes(nameQuery) || (r.msns && r.msns.toLowerCase() === msnsQuery));
+        const roleLabel = isCoOnly ? 'Đồng tác giả DNTU' : (r.role || 'Tác giả');
+        roleMap[roleLabel] = (roleMap[roleLabel] || 0) + 1;
+      });
+      const roleEntries = Object.entries(roleMap);
+
+      renderChart('chartCustom2', {
+        type: 'bar',
+        data: {
+          labels: roleEntries.length ? roleEntries.map(e => e[0]) : ['Chưa có dữ liệu'],
+          datasets: [{
+            label: 'Số lượng bài',
+            data: roleEntries.map(e => e[1]),
+            backgroundColor: COLOR_PRIMARY
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+
+      renderCustomTable(records, `Danh mục công bố — ${displayName} (${records.length} bài)`);
+    }
+
+    function renderCustomTable(records, title) {
+      document.getElementById('cTableTitle').textContent = title;
+      const tbody = document.getElementById('customTableBody');
+      if (!records.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-6 text-center text-gray-400">Không có bản ghi phù hợp.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = records.map((r, i) => `
+        <tr class="hover:bg-gray-50">
+          <td class="px-3 py-2.5 text-gray-500">${i + 1}</td>
+          <td class="px-3 py-2.5 font-medium ${r.source === 'ISI_SCOPUS' ? 'text-blue-900' : 'text-gray-600'}">
+            ${r.source === 'ISI_SCOPUS' ? 'ISI/Scopus' : 'Khác'}
+          </td>
+          <td class="px-3 py-2.5 font-medium text-gray-900">${r.author}</td>
+          <td class="px-3 py-2.5 text-gray-800">${r.title}</td>
+          <td class="px-3 py-2.5 italic text-gray-600">${r.journal}</td>
+          <td class="px-3 py-2.5 text-gray-700">${r.role}</td>
+          <td class="px-3 py-2.5 text-gray-700">${r.rank}</td>
+          <td class="px-3 py-2.5 text-gray-700">${r.pubTime}</td>
+          <td class="px-3 py-2.5 text-gray-600">${r.coAuthorsDntu}</td>
+        </tr>
+      `).join('');
+    }
+
+    function closeCustomResult() {
+      selectedFaculty = null;
+      renderFacultyButtons();
+      document.getElementById('gvInput').value = '';
+      document.getElementById('customResultArea').classList.add('hidden');
+      document.getElementById('btnClearCustom').classList.add('hidden');
+      document.getElementById('customEmptyState').classList.remove('hidden');
+    }
+
+    document.getElementById('tabModeFaculty').addEventListener('click', () => {
+      document.getElementById('inputBoxFaculty').classList.remove('hidden');
+      document.getElementById('inputBoxLecturer').classList.add('hidden');
+      document.getElementById('tabModeFaculty').className = 'py-3.5 text-sm tab-active transition';
+      document.getElementById('tabModeLecturer').className = 'py-3.5 text-sm tab-inactive transition';
+      closeCustomResult();
+    });
+
+    document.getElementById('tabModeLecturer').addEventListener('click', () => {
+      document.getElementById('inputBoxLecturer').classList.remove('hidden');
+      document.getElementById('inputBoxFaculty').classList.add('hidden');
+      document.getElementById('tabModeLecturer').className = 'py-3.5 text-sm tab-active transition';
+      document.getElementById('tabModeFaculty').className = 'py-3.5 text-sm tab-inactive transition';
+      closeCustomResult();
+    });
+
+    document.getElementById('btnClearCustom').addEventListener('click', closeCustomResult);
+    document.getElementById('gvInput').addEventListener('input', openLecturerStats);
+    document.getElementById('gvCoAuthorCheck').addEventListener('change', openLecturerStats);
+
+    /* PHẦN 3: BẢNG TOÀN BỘ DỮ LIỆU GỐC */
+    function renderAllTable() {
+      const q = document.getElementById('allSearchInput').value.toLowerCase().trim();
+      const list = q
+        ? rawRecords.filter(r => `${r.msns} ${r.author} ${r.unit} ${r.title} ${r.journal} ${r.coAuthorsDntu}`.toLowerCase().includes(q))
+        : rawRecords;
+
+      document.getElementById('allTableCount').textContent = `${list.length} bản ghi`;
+      document.getElementById('allTableBody').innerHTML = list.map((r, i) => `
+        <tr class="hover:bg-gray-50">
+          <td class="px-3 py-2 text-gray-500">${r.stt || i + 1}</td>
+          <td class="px-3 py-2 font-medium ${r.source === 'ISI_SCOPUS' ? 'text-blue-900' : 'text-gray-600'}">
+            ${r.source === 'ISI_SCOPUS' ? 'ISI/Scopus' : 'Khác'}
+          </td>
+          <td class="px-3 py-2 font-mono text-gray-600">${r.msns}</td>
+          <td class="px-3 py-2 font-medium text-gray-900">${r.author}</td>
+          <td class="px-3 py-2 text-gray-600">${r.unit}</td>
+          <td class="px-3 py-2 text-gray-800">${r.title}</td>
+          <td class="px-3 py-2 italic text-gray-600">${r.journal}</td>
+          <td class="px-3 py-2 text-center font-medium text-gray-800">${r.ifScore}</td>
+          <td class="px-3 py-2 text-gray-700">${r.role}</td>
+          <td class="px-3 py-2 text-gray-700">${r.rank}</td>
+          <td class="px-3 py-2 text-gray-700">${r.pubTime}</td>
+          <td class="px-3 py-2 font-mono text-gray-600">${r.issn}</td>
+          <td class="px-3 py-2 text-gray-700">${r.status}</td>
+          <td class="px-3 py-2 text-gray-700">${r.payment}</td>
+          <td class="px-3 py-2 text-gray-700">${r.sdgs}</td>
+          <td class="px-3 py-2 text-gray-600">${r.coAuthorsDntu}</td>
+          <td class="px-3 py-2 text-gray-600">${r.coAuthorsStudent}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('allSearchInput').addEventListener('input', renderAllTable);
+
+    function exportCsvFile(records, filename) {
+      const headers = ['STT','Danh mục','MSNS','Họ và tên','Đơn vị','Tên bài','Tên tạp chí/Hội thảo','IF','Vai trò','Thời gian công bố','ISSN/ISBN','Loại/Hạng','Tình trạng','Hình thức nghiệm','Tính tiền','17 SDGs','Đồng tác giả DNTU','Đồng tác giả sinh viên'];
+      const rows = records.map((r, i) => [
+        r.stt || i + 1,
+        r.source === 'ISI_SCOPUS' ? 'ISI/Scopus' : 'Khác',
+        r.msns, r.author, r.unit, r.title, r.journal, r.ifScore, r.role, r.pubTime, r.issn, r.rank, r.status, r.acceptance, r.payment, r.sdgs, r.coAuthorsDntu, r.coAuthorsStudent
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${filename}_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    document.getElementById('btnExportCustomCsv').addEventListener('click', () => exportCsvFile(currentCustomRecords, currentCustomFilename));
+    document.getElementById('btnExportAllCsv').addEventListener('click', () => exportCsvFile(rawRecords, 'ToanBo_NCKH_DNTU'));
+
+    window.addEventListener('DOMContentLoaded', loadFromRepo);
+  </script>
+</body>
+</html>
