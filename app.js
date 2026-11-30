@@ -50,6 +50,7 @@ let currentUnitFilename = 'ThongKe_DonVi';
 let currentUnitTransferTag = 'NCKH Don vi';
 
 let currentAllFilteredRecords = [];
+let currentFundingFilteredRecords = [];
 let selectedUnit = null;
 let charts = {};
 let pendingCsvDownload = null;
@@ -135,6 +136,12 @@ function formatHours(num) {
 function isAcceptedStatus(statusStr) {
   const s = normText(statusStr);
   return s.includes('da nghiem thu') || s === 'hoan thanh' || s === 'dat';
+}
+
+function hasFundingEntry(r) {
+  if (r.payment > 0) return true;
+  const raw = normText(r.paymentRaw);
+  return raw !== '' && !['0', '-', 'khong', 'k', 'n a', 'na'].includes(raw);
 }
 
 function sheetToCleanObjects(sheet) {
@@ -352,7 +359,9 @@ function initPage() {
   renderOverview();
   renderUnitButtons();
   renderAllTable();
+  renderFundingTable();
 }
+
 /* ================= HÀM HỖ TRỢ HIỂN THỊ ĐỘNG THEO LOẠI/HẠNG ================= */
 function getCategoryBadge(r) {
   const theme = categoryBadgeMap[r.categoryName] || 'bg-slate-200 text-slate-800';
@@ -526,7 +535,7 @@ function executePersonalSearch(forcedProfile = null) {
   document.getElementById('pTopTypeNote').textContent = catEntries.length ? `Nhiều nhất: ${catEntries[0][0]}` : '-';
   document.getElementById('pHours').textContent = formatHours(records.reduce((s, r) => s + r.hours, 0));
   document.getElementById('pSharedHoursNote').textContent = `Chia ĐTG: ${formatHours(records.reduce((s, r) => s + r.sharedHours, 0))}`;
-  document.getElementById('pAccepted').textContent = records.filter(r => isAcceptedStatus(r.status)).length;
+  document.getElementById('pAccepted').textContent = `${records.filter(r => isAcceptedStatus(r.status)).length} sản phẩm`;
   document.getElementById('pMoneyNote').textContent = `Kinh phí: ${formatMoney(records.reduce((s, r) => s + r.payment, 0))}`;
 
   renderChart('chartPersonalType', {
@@ -613,13 +622,21 @@ function renderOverview() {
   const otherUnitCount = total - facRecords.length - nncRecords.length;
   const nncList = getNncList();
 
+  const acceptedCount = rawRecords.filter(r => isAcceptedStatus(r.status)).length;
+  const pendingAcceptCount = total - acceptedCount;
+  const totalMoney = rawRecords.reduce((s, r) => s + r.payment, 0);
+  const paidAmountCount = rawRecords.filter(r => r.payment > 0).length;
+  const regOnlyCount = rawRecords.filter(r => r.payment === 0 && hasFundingEntry(r)).length;
+
   document.getElementById('ovTotal').textContent = total;
   document.getElementById('ovUnique').textContent = `${new Set(rawRecords.map(r => r.title.toLowerCase().trim()).filter(Boolean)).size} tên không trùng`;
   document.getElementById('ovFacNnc').textContent = `${facRecords.length} / ${nncRecords.length}${otherUnitCount > 0 ? ' / ' + otherUnitCount : ''}`;
   document.getElementById('ovHours').textContent = formatHours(rawRecords.reduce((s, r) => s + r.hours, 0));
   document.getElementById('ovSharedHours').textContent = `Chia ĐTG: ${formatHours(rawRecords.reduce((s, r) => s + r.sharedHours, 0))}`;
-  document.getElementById('ovAccepted').textContent = `${rawRecords.filter(r => isAcceptedStatus(r.status)).length} bài`;
-  document.getElementById('ovMoney').textContent = formatMoney(rawRecords.reduce((s, r) => s + r.payment, 0));
+  document.getElementById('ovAccepted').textContent = `${acceptedCount} sản phẩm`;
+  document.getElementById('ovPendingAccept').textContent = `Chưa nghiệm thu: ${pendingAcceptCount} SP`;
+  document.getElementById('ovMoney').textContent = formatMoney(totalMoney);
+  document.getElementById('ovMoneyDetail').textContent = `${paidAmountCount} SP có số tiền • ${regOnlyCount} SP ĐK`;
 
   document.getElementById('badgeFacCount').textContent = `Tổng: ${facRecords.length} SP`;
   document.getElementById('badgeNncCount').textContent = `Tổng: ${nncRecords.length} SP`;
@@ -719,8 +736,8 @@ window.openUnitStats = function(unitName, unitType) {
   document.getElementById('uTopTypeNote').textContent = catEntries.length ? `Nhiều nhất: ${catEntries[0][0]}` : '-';
   document.getElementById('uHours').textContent = formatHours(records.reduce((s, r) => s + r.hours, 0));
   document.getElementById('uSharedHours').textContent = `Chia ĐTG: ${formatHours(records.reduce((s, r) => s + r.sharedHours, 0))}`;
-  document.getElementById('uAccepted').textContent = `${records.filter(r => isAcceptedStatus(r.status)).length} bài`;
-  document.getElementById('uMoney').textContent = formatMoney(records.reduce((s, r) => s + r.payment, 0));
+  document.getElementById('uAccepted').textContent = `${records.filter(r => isAcceptedStatus(r.status)).length} sản phẩm`;
+  document.getElementById('uMoney').textContent = `Kinh phí: ${formatMoney(records.reduce((s, r) => s + r.payment, 0))}`;
 
   document.getElementById('uChart1Title').textContent = `Sản phẩm NCKH theo Thành viên — ${unitName}`;
   const authorTotals = {};
@@ -853,6 +870,55 @@ document.getElementById('allUnitGroupFilter').addEventListener('change', renderA
 document.getElementById('allCategoryFilter').addEventListener('change', renderAllTable);
 document.getElementById('allSearchInput').addEventListener('input', renderAllTable);
 
+/* ================= MỤC V: BẢNG TRÍCH XUẤT RIÊNG SẢN PHẨM CÓ KINH PHÍ ================= */
+function renderFundingTable() {
+  const mode = document.getElementById('fundingStatusFilter').value;
+  const baseFunding = rawRecords.filter(hasFundingEntry);
+
+  const list = baseFunding.filter(r => {
+    if (mode === 'HAS_AMOUNT') return r.payment > 0;
+    if (mode === 'REG_ONLY') return r.payment === 0;
+    return true;
+  });
+
+  currentFundingFilteredRecords = list;
+  const sumMoney = list.reduce((s, r) => s + r.payment, 0);
+  const paidCnt = list.filter(r => r.payment > 0).length;
+  const regCnt = list.filter(r => r.payment === 0).length;
+
+  document.getElementById('fundingTableSummary').textContent =
+    `${list.length} sản phẩm (${paidCnt} SP có số tiền • ${regCnt} SP ĐK) — Tổng kinh phí: ${formatMoney(sumMoney)}`;
+
+  const tbody = document.getElementById('fundingTableBody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-6 text-center text-slate-400">Không có sản phẩm nào thuộc nhóm lọc kinh phí này.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((r, i) => `
+    <tr class="hover:bg-purple-50/30">
+      <td class="px-3 py-2.5 text-slate-500 whitespace-nowrap">${i + 1}</td>
+      <td class="px-3 py-2.5 whitespace-nowrap">${getSheetBadge(r.sheetName)}</td>
+      <td class="px-3 py-2.5 whitespace-nowrap">${getCategoryBadge(r)}</td>
+      <td class="px-3 py-2.5 font-mono text-slate-600 whitespace-nowrap">${r.msns}</td>
+      <td class="px-3 py-2.5 font-medium text-slate-900">${r.author}</td>
+      <td class="px-3 py-2.5 text-slate-700">${r.unit}</td>
+      <td class="px-3 py-2.5 text-slate-800">${r.title}</td>
+      <td class="px-3 py-2.5 italic text-slate-600">${r.venue}</td>
+      <td class="px-3 py-2.5 text-right whitespace-nowrap">${
+        r.payment > 0
+          ? `<span class="font-bold text-purple-900">${formatMoney(r.payment)}</span>`
+          : `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-900">${r.paymentRaw}</span>`
+      }</td>
+      <td class="px-3 py-2.5 text-right font-semibold text-teal-900 whitespace-nowrap">${r.hours ? formatHours(r.hours) : '-'}</td>
+      <td class="px-3 py-2.5 text-slate-700 whitespace-nowrap">${r.status}</td>
+      <td class="px-3 py-2.5 text-slate-500">${r.note}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('fundingStatusFilter').addEventListener('change', renderFundingTable);
+
 /* ================= MODAL ỦNG HỘ NÂNG CẤP HỆ THỐNG & TẢI TỆP CSV ================= */
 function logDownloadEvent(actionLabel) {
   if (!SAFE_CONFIG.LOG_WEBHOOK_URL) return;
@@ -977,6 +1043,7 @@ document.getElementById('btnCopyNote').addEventListener('click', async () => {
 document.getElementById('btnExportPersonalCsv').addEventListener('click', () => openDonateModal(currentPersonalFilteredRecords, currentPersonalFilename, currentPersonalTransferTag, 'Cá nhân'));
 document.getElementById('btnExportUnitCsv').addEventListener('click', () => openDonateModal(currentUnitFilteredRecords, currentUnitFilename, currentUnitTransferTag, 'Đơn vị'));
 document.getElementById('btnExportAllCsv').addEventListener('click', () => openDonateModal(currentAllFilteredRecords, 'TongHop_SanPham_NCKH_DNTU', 'NCKH Toan truong - Zalo [SDT]', 'Toàn trường'));
+document.getElementById('btnExportFundingCsv').addEventListener('click', () => openDonateModal(currentFundingFilteredRecords, 'DanhMuc_SanPham_KinhPhi_DNTU', 'NCKH Kinh phi - Zalo [SDT]', 'Kinh phí'));
 document.getElementById('btnHeaderDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho nang cap he thong - Zalo [SDT]', 'Header'));
 document.getElementById('btnFooterDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho nang cap he thong - Zalo [SDT]', 'Footer'));
 document.getElementById('btnCloseDonateModal').addEventListener('click', closeDonateModal);
