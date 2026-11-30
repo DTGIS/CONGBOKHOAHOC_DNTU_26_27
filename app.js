@@ -4,7 +4,7 @@ const SAFE_CONFIG = (typeof APP_CONFIG !== 'undefined') ? APP_CONFIG : {
   ZALO_PHONE: '0372251694',
   MOMO_QR_IMAGE: 'momo_qr.jpg',
   UNLOCK_CODES: ['DNTU2026', 'NCKH2511', 'VIPDNTU'],
-  AUTO_POPUP_SECONDS: 180,
+  AUTO_POPUP_SECONDS: 60,
   LOG_WEBHOOK_URL: '',
   FACULTIES: [
     'Khoa Kỹ thuật',
@@ -324,7 +324,7 @@ async function loadFromRepo() {
       }
     } catch (e) {}
   }
-  statusEl.textContent = 'Chưa tải được tự động — Bấm "Chọn tệp Excel cục bộ" để nạp dữ liệu';
+  statusEl.textContent = 'Chưa tải được tự động — Chọn tệp Excel cục bộ ở cuối trang để nạp dữ liệu';
   renderUnitButtons();
 }
 
@@ -1056,18 +1056,18 @@ document.getElementById('btnExportPersonalCsv').addEventListener('click', () => 
 document.getElementById('btnExportUnitCsv').addEventListener('click', () => openDonateModal(currentUnitFilteredRecords, currentUnitFilename, currentUnitTransferTag, 'Đơn vị'));
 document.getElementById('btnExportAllCsv').addEventListener('click', () => openDonateModal(currentAllFilteredRecords, 'TongHop_SanPham_NCKH_DNTU', 'NCKH Toan truong - Zalo [SDT]', 'Toàn trường'));
 document.getElementById('btnExportFundingCsv').addEventListener('click', () => openDonateModal(currentFundingFilteredRecords, 'DanhMuc_SanPham_KinhPhi_DNTU', 'NCKH Kinh phi - Zalo [SDT]', 'Kinh phí'));
-document.getElementById('btnHeaderDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho nang cap he thong - Zalo [SDT]', 'Header'));
 document.getElementById('btnFooterDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho nang cap he thong - Zalo [SDT]', 'Footer'));
 document.getElementById('btnCloseDonateModal').addEventListener('click', closeDonateModal);
 document.getElementById('donateModal').addEventListener('click', (e) => { if (e.target.id === 'donateModal') closeDonateModal(); });
 
+// Tự động hiện pop-up gợi ý ủng hộ sau 1 phút (60 giây) truy cập
 function scheduleAutoDonatePopup() {
-  const delayMs = (SAFE_CONFIG.AUTO_POPUP_SECONDS || 180) * 1000;
+  const delayMs = (SAFE_CONFIG.AUTO_POPUP_SECONDS || 60) * 1000;
   setTimeout(() => {
     const modal = document.getElementById('donateModal');
     if (modal && modal.classList.contains('hidden') && !sessionStorage.getItem('dntu_auto_donate_shown')) {
       sessionStorage.setItem('dntu_auto_donate_shown', '1');
-      openDonateModal(null, null, 'Ung ho nang cap he thong - Zalo [SDT]', 'Auto3Min');
+      openDonateModal(null, null, 'Ung ho nang cap he thong - Zalo [SDT]', 'Auto1Min');
     }
   }, delayMs);
 }
