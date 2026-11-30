@@ -8,8 +8,8 @@ const APP_CONFIG = {
   MOMO_QR_IMAGE: 'momo_qr.jpg',
   UNLOCK_CODES: ['DNTU2026', 'NCKH2511', 'VIPDNTU'],
 
-  // 3. Thời gian tự động bật pop-up gợi ý ủng hộ (giây) — 180 giây = 3 phút
-  AUTO_POPUP_SECONDS: 180,
+  // 3. Thời gian tự động bật pop-up gợi ý ủng hộ (giây) — 60 giây = 1 phút
+  AUTO_POPUP_SECONDS: 60,
 
   // 4. Link Web App Google Apps Script ghi nhật ký lượt tải (để trống '' nếu chưa dùng)
   LOG_WEBHOOK_URL: '',
