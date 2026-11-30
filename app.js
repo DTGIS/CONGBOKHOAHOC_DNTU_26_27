@@ -628,7 +628,7 @@ function renderOverview() {
   const paidAmountCount = rawRecords.filter(r => r.payment > 0).length;
   const regOnlyCount = rawRecords.filter(r => r.payment === 0 && hasFundingEntry(r)).length;
 
-  document.getElementById('ovTotal').textContent = total;
+  document.getElementById('ovTotal').textContent = `${total} sản phẩm`;
   document.getElementById('ovUnique').textContent = `${new Set(rawRecords.map(r => r.title.toLowerCase().trim()).filter(Boolean)).size} tên không trùng`;
   document.getElementById('ovFacNnc').textContent = `${facRecords.length} / ${nncRecords.length}${otherUnitCount > 0 ? ' / ' + otherUnitCount : ''}`;
   document.getElementById('ovHours').textContent = formatHours(rawRecords.reduce((s, r) => s + r.hours, 0));
@@ -687,6 +687,18 @@ function renderOverview() {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
   });
 }
+
+document.getElementById('toggleOverviewMoney').addEventListener('change', (e) => {
+  const show = e.target.checked;
+  const card = document.getElementById('ovMoneyCard');
+  const grid = document.getElementById('ovKpiGrid');
+  card.classList.toggle('hidden', !show);
+  if (show) {
+    grid.className = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5';
+  } else {
+    grid.className = 'grid grid-cols-2 lg:grid-cols-4 gap-3.5';
+  }
+});
 
 /* ================= MỤC III: THỐNG KÊ THEO KHOA / NNC ================= */
 function renderUnitButtons() {
