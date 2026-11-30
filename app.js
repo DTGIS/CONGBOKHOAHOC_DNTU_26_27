@@ -16,13 +16,13 @@ const SAFE_CONFIG = (typeof APP_CONFIG !== 'undefined') ? APP_CONFIG : {
   ]
 };
 
-const COLOR_ISI = '#1e3a8a';          // Xanh navy: ISI
-const COLOR_SCOPUS = '#0d9488';       // Xanh ngọc: Scopus
-const COLOR_HDGSNN = '#059669';       // Xanh lá: Tạp chí HĐGSNN
-const COLOR_DNTU = '#7c3aed';         // Tím: Tạp chí DNTU
-const COLOR_CONF = '#d97706';         // Cam: Hội thảo (TN & QT)
-const COLOR_AWARD = '#e11d48';        // Hồng đỏ: Giải thưởng / SP khác
-const COLOR_OTHER_DOM = '#64748b';    // Xám: Tạp chí khác
+const COLOR_ISI = '#1e3a8a';
+const COLOR_SCOPUS = '#0d9488';
+const COLOR_HDGSNN = '#059669';
+const COLOR_DNTU = '#7c3aed';
+const COLOR_CONF = '#d97706';
+const COLOR_AWARD = '#e11d48';
+const COLOR_OTHER_DOM = '#64748b';
 
 const PALETTE_MULTI = ['#1e3a8a', '#0d9488', '#059669', '#7c3aed', '#d97706', '#e11d48', '#0284c7', '#64748b'];
 
@@ -199,7 +199,6 @@ function mapSheetRow(row, sheetMode, sheetLabel) {
     };
   }
 
-  // Sheet ISI, SCOPUS hoặc Loại 1 Khác
   const title = String(getField(row, ['Tên bài', 'Ten bai', 'Tên bài báo']) || '').trim();
   const author = String(getField(row, ['Họ và Tên', 'Họ Và Tên', 'Tác giả']) || '').trim();
   if (!title && !author) return null;
@@ -324,7 +323,7 @@ function initPage() {
   renderUnitButtons();
   renderAllTable();
 }
-/* ================= NHÃN & HUY HIỆU PHÂN LOẠI ================= */
+
 function getCategoryLabelByCode(code) {
   if (code === 'ISI') return 'Quốc tế (ISI)';
   if (code === 'SCOPUS') return 'Quốc tế (Scopus)';
@@ -363,7 +362,6 @@ function buildStackedDatasets(items, filterFn) {
   ];
 }
 
-/* ================= MỤC I: TRA CỨU CÁ NHÂN ================= */
 function buildLecturerSuggestions() {
   const dl = document.getElementById('gvSuggestions');
   const map = new Map();
@@ -482,7 +480,6 @@ function executePersonalSearch(forcedProfile = null) {
   document.getElementById('pAccepted').textContent = records.filter(r => isAcceptedStatus(r.status)).length;
   document.getElementById('pMoneyNote').textContent = `Kinh phí: ${formatMoney(records.reduce((s, r) => s + r.payment, 0))}`;
 
-  // Biểu đồ 1: Cơ cấu Loại sản phẩm
   const catMap = {};
   records.forEach(r => { const lbl = getCategoryLabelByCode(r.subType); catMap[lbl] = (catMap[lbl] || 0) + 1; });
   const catEntries = Object.entries(catMap);
@@ -492,7 +489,6 @@ function executePersonalSearch(forcedProfile = null) {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } } }
   });
 
-  // Biểu đồ 2: Số tiết NCKH theo từng Loại sản phẩm
   const hoursMap = {};
   records.forEach(r => { const lbl = getCategoryLabelByCode(r.subType); hoursMap[lbl] = (hoursMap[lbl] || 0) + r.hours; });
   const hoursEntries = Object.entries(hoursMap);
@@ -502,7 +498,6 @@ function executePersonalSearch(forcedProfile = null) {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
   });
 
-  // Biểu đồ 3: Vai trò & Nghiệm thu
   const roleMap = {};
   records.forEach(r => { const lbl = r._personalRole || 'Tác giả'; roleMap[lbl] = (roleMap[lbl] || 0) + 1; });
   const roleEntries = Object.entries(roleMap);
@@ -561,7 +556,6 @@ document.getElementById('personalSearchForm').addEventListener('submit', (e) => 
 document.getElementById('personalIncludeCoAuthor').addEventListener('change', () => { if (document.getElementById('personalQueryInput').value.trim()) executePersonalSearch(); });
 document.getElementById('btnClearPersonal').addEventListener('click', clearPersonalResult);
 
-/* ================= MỤC II: TỔNG QUAN TOÀN TRƯỜNG ================= */
 function renderOverview() {
   const total = rawRecords.length;
   const facList = getFacultyList();
@@ -594,7 +588,6 @@ function renderOverview() {
   document.getElementById('badgeFacCount').textContent = `Tổng: ${facRecords.length} SP`;
   document.getElementById('badgeNncCount').textContent = `Tổng: ${nncRecords.length} SP`;
 
-  // Biểu đồ 1: Cột chồng theo Các Khoa
   renderChart('chartOvFaculties', {
     type: 'bar',
     data: {
@@ -604,7 +597,6 @@ function renderOverview() {
     options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }
   });
 
-  // Biểu đồ 2: Cột ngang theo NNC
   renderChart('chartOvNnc', {
     type: 'bar',
     data: {
@@ -614,7 +606,6 @@ function renderOverview() {
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false } } } }
   });
 
-  // Biểu đồ 3: Doughnut tỷ trọng các loại sản phẩm
   const catOrder = ['ISI', 'SCOPUS', 'HDGSNN', 'DNTU', 'CONFERENCE', 'AWARD_OTHER', 'OTHER_DOM'];
   const catLabels = catOrder.map(c => getCategoryLabelByCode(c));
   const catCounts = catOrder.map(c => rawRecords.filter(r => r.subType === c).length);
@@ -627,7 +618,6 @@ function renderOverview() {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12 } } } }
   });
 
-  // Biểu đồ 4: Tổng số tiết NCKH theo Loại hình
   const catHours = catOrder.map(c => rawRecords.filter(r => r.subType === c).reduce((s, r) => s + r.hours, 0));
   renderChart('chartOvStatusHours', {
     type: 'bar',
@@ -644,7 +634,6 @@ function renderOverview() {
   });
 }
 
-/* ================= MỤC III: THỐNG KÊ THEO KHOA / NNC ================= */
 function renderUnitButtons() {
   document.getElementById('facultyButtons').innerHTML = getFacultyList().map(f => {
     const count = rawRecords.filter(r => r.unit === f).length;
@@ -738,3 +727,229 @@ function renderUnitTableRows() {
   currentUnitFilteredRecords = filtered;
 
   const tbody = document.getElementById('unitTableBody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="13" class="px-4 py-6 text-center text-gray-400">Đơn vị này chưa ghi nhận sản phẩm thuộc loại đã chọn.</td></tr>`;
+  } else {
+    tbody.innerHTML = filtered.map((r, i) => `
+      <tr class="hover:bg-slate-50">
+        <td class="px-3 py-2.5 text-gray-500 whitespace-nowrap">${i + 1}</td>
+        <td class="px-3 py-2.5 whitespace-nowrap">${getCategoryBadge(r)}</td>
+        <td class="px-3 py-2.5 font-mono text-gray-600 whitespace-nowrap">${r.msns}</td>
+        <td class="px-3 py-2.5 font-medium text-gray-900">${r.author}</td>
+        <td class="px-3 py-2.5 text-gray-800">${r.title}</td>
+        <td class="px-3 py-2.5 italic text-gray-600">${r.venue}</td>
+        <td class="px-3 py-2.5 text-gray-700">${r.role}</td>
+        <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.rankOrAward}</td>
+        <td class="px-3 py-2.5 text-right font-semibold text-teal-900 whitespace-nowrap">${r.hours ? formatHours(r.hours) : '-'}</td>
+        <td class="px-3 py-2.5 text-right text-gray-700 whitespace-nowrap">${r.sharedHours ? formatHours(r.sharedHours) : '-'}</td>
+        <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.status}</td>
+        <td class="px-3 py-2.5 text-gray-600">${r.coAuthorsDntu}</td>
+        <td class="px-3 py-2.5 text-gray-500">${r.note}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+document.getElementById('unitCategoryFilter').addEventListener('change', renderUnitTableRows);
+
+function closeUnitResult() {
+  selectedUnit = null;
+  renderUnitButtons();
+  document.getElementById('unitResultArea').classList.add('hidden');
+  document.getElementById('btnClearUnit').classList.add('hidden');
+  document.getElementById('unitEmptyState').classList.remove('hidden');
+}
+
+document.getElementById('tabModeFaculty').addEventListener('click', () => {
+  document.getElementById('tabModeFaculty').className = 'py-3.5 text-sm tab-active transition';
+  document.getElementById('tabModeNnc').className = 'py-3.5 text-sm tab-inactive transition';
+  document.getElementById('inputBoxFaculty').classList.remove('hidden');
+  document.getElementById('inputBoxNnc').classList.add('hidden');
+  closeUnitResult();
+});
+
+document.getElementById('tabModeNnc').addEventListener('click', () => {
+  document.getElementById('tabModeNnc').className = 'py-3.5 text-sm tab-active transition';
+  document.getElementById('tabModeFaculty').className = 'py-3.5 text-sm tab-inactive transition';
+  document.getElementById('inputBoxNnc').classList.remove('hidden');
+  document.getElementById('inputBoxFaculty').classList.add('hidden');
+  closeUnitResult();
+});
+
+document.getElementById('btnClearUnit').addEventListener('click', closeUnitResult);
+
+function renderAllTable() {
+  const uGroup = document.getElementById('allUnitGroupFilter').value;
+  const cat = document.getElementById('allCategoryFilter').value;
+  const q = normText(document.getElementById('allSearchInput').value);
+
+  const list = rawRecords.filter(r => {
+    if (uGroup === 'FACULTY' && r.unitType !== 'FACULTY') return false;
+    if (uGroup === 'NNC' && r.unitType !== 'NNC') return false;
+    if (uGroup === 'OTHER_UNIT' && (r.unitType === 'FACULTY' || r.unitType === 'NNC')) return false;
+
+    if (cat === 'INTL' && r.majorGroup !== 'INTL') return false;
+    if (cat === 'ISI' && r.subType !== 'ISI') return false;
+    if (cat === 'SCOPUS' && r.subType !== 'SCOPUS') return false;
+    if (cat === 'LOAI1_ALL' && r.majorGroup !== 'LOAI1_KHAC') return false;
+    if (cat === 'HDGSNN' && r.subType !== 'HDGSNN') return false;
+    if (cat === 'DNTU' && r.subType !== 'DNTU') return false;
+    if (cat === 'LOAI2_ALL' && r.majorGroup !== 'LOAI2') return false;
+    if (cat === 'CONFERENCE' && r.subType !== 'CONFERENCE') return false;
+    if (cat === 'AWARD_OTHER' && (r.subType !== 'AWARD_OTHER' && r.subType !== 'OTHER_DOM')) return false;
+
+    if (q && !normText(`${r.msns} ${r.author} ${r.unit} ${r.title} ${r.venue} ${r.rankOrAward} ${r.coAuthorsDntu} ${r.note}`).includes(q)) return false;
+    return true;
+  });
+
+  currentAllFilteredRecords = list;
+  document.getElementById('allTableCount').textContent = `${list.length} bản ghi`;
+  document.getElementById('allTableBody').innerHTML = list.map((r, i) => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-3 py-2.5 text-gray-500 whitespace-nowrap">${r.stt || i + 1}</td>
+      <td class="px-3 py-2.5 whitespace-nowrap">${getCategoryBadge(r)}</td>
+      <td class="px-3 py-2.5 text-gray-600 whitespace-nowrap">${getUnitGroupLabel(r)}</td>
+      <td class="px-3 py-2.5 font-mono text-gray-600 whitespace-nowrap">${r.msns}</td>
+      <td class="px-3 py-2.5 font-medium text-gray-900">${r.author}</td>
+      <td class="px-3 py-2.5 text-gray-700">${r.unit}</td>
+      <td class="px-3 py-2.5 text-gray-800">${r.title}</td>
+      <td class="px-3 py-2.5 italic text-gray-600">${r.venue}</td>
+      <td class="px-3 py-2.5 text-center font-medium text-gray-800 whitespace-nowrap">${r.ifScore}</td>
+      <td class="px-3 py-2.5 text-gray-700">${r.role}</td>
+      <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.rankOrAward}</td>
+      <td class="px-3 py-2.5 text-right font-semibold text-teal-900 whitespace-nowrap">${r.hours ? formatHours(r.hours) : '-'}</td>
+      <td class="px-3 py-2.5 text-right text-gray-700 whitespace-nowrap">${r.sharedHours ? formatHours(r.sharedHours) : '-'}</td>
+      <td class="px-3 py-2.5 text-right font-semibold text-purple-900 whitespace-nowrap">${r.payment > 0 ? formatMoney(r.payment) : (r.paymentRaw || '-')}</td>
+      <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.pubTime}</td>
+      <td class="px-3 py-2.5 font-mono text-gray-600 whitespace-nowrap">${r.issn}</td>
+      <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.status}</td>
+      <td class="px-3 py-2.5 text-gray-600">${r.coAuthorsDntu}</td>
+      <td class="px-3 py-2.5 text-gray-600">${r.coAuthorsStudent}</td>
+      <td class="px-3 py-2.5 text-gray-500">${r.note}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('allUnitGroupFilter').addEventListener('change', renderAllTable);
+document.getElementById('allCategoryFilter').addEventListener('change', renderAllTable);
+document.getElementById('allSearchInput').addEventListener('input', renderAllTable);
+
+function logDownloadEvent(actionLabel) {
+  if (!SAFE_CONFIG.LOG_WEBHOOK_URL) return;
+  fetch(SAFE_CONFIG.LOG_WEBHOOK_URL, {
+    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type: pendingCsvDownload ? pendingCsvDownload.reportType : 'Footer',
+      target: pendingCsvDownload ? pendingCsvDownload.transferTag : 'Ung ho',
+      action: actionLabel,
+      count: pendingCsvDownload && pendingCsvDownload.records ? pendingCsvDownload.records.length : 0
+    })
+  }).catch(() => {});
+}
+
+function setupMomoModalContent(noteText) {
+  const phone = SAFE_CONFIG.MOMO_PHONE || '0372251694';
+  const zaloPhone = SAFE_CONFIG.ZALO_PHONE || phone;
+  const qrFile = SAFE_CONFIG.MOMO_QR_IMAGE || 'momo_qr.jpg';
+  const cleanNote = removeAccents(noteText).trim() || 'NCKH DNTU - Zalo [SDT]';
+
+  document.getElementById('momoPhoneDisplay').textContent = phone;
+  document.getElementById('momoTransferNote').textContent = cleanNote;
+  document.getElementById('btnZaloGetCode').href = `https://zalo.me/${zaloPhone}`;
+
+  const qrImg = document.getElementById('momoQrImage');
+  const qrCanvas = document.getElementById('momoQrCanvas');
+  qrImg.src = `${qrFile}?v=${Date.now()}`;
+  qrImg.classList.remove('hidden');
+  qrCanvas.classList.add('hidden');
+
+  if (qrCanvas && typeof QRCode !== 'undefined') {
+    qrCanvas.innerHTML = '';
+    new QRCode(qrCanvas, {
+      text: `2|99|${phone}|||0|0|0|${cleanNote}|transfer_myqr`,
+      width: 128, height: 128, colorDark: '#9d174d', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+}
+
+function executeCsvDownload(records, filename) {
+  const headers = ['STT','Phân loại','Khối đơn vị','MSNS','Họ và tên / Tác giả','Đơn vị','Tên bài báo / Sản phẩm','Tạp chí / Cuộc thi / Hội thảo','IF','Vai trò','Hạng / Giải thưởng','Số tiết NCKH','Số tiết chia ĐTG','Tính tiền (VNĐ)','Thời gian công bố','ISSN/ISBN','Tình trạng','Đồng tác giả DNTU','Tác giả sinh viên','Ghi chú'];
+  const rows = records.map((r, i) => [
+    r.stt || i + 1, getCategoryLabelByCode(r.subType), getUnitGroupLabel(r), r.msns, r.author, r.unit,
+    r.title, r.venue, r.ifScore, r.role, r.rankOrAward,
+    r.hours || '', r.sharedHours || '', r.payment || r.paymentRaw || '',
+    r.pubTime, r.issn, r.status, r.coAuthorsDntu, r.coAuthorsStudent, r.note
+  ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+  const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${filename}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function openDonateModal(records = null, filename = null, transferTag = 'NCKH - Zalo [SDT]', reportType = 'Chung') {
+  setupMomoModalContent(transferTag);
+  const unlockSec = document.getElementById('unlockSection');
+  document.getElementById('unlockCodeInput').value = '';
+  document.getElementById('unlockErrorMsg').classList.add('hidden');
+  if (records && filename) {
+    pendingCsvDownload = { records, filename, transferTag, reportType };
+    unlockSec.classList.remove('hidden');
+  } else {
+    pendingCsvDownload = null;
+    unlockSec.classList.add('hidden');
+  }
+  const modal = document.getElementById('donateModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeDonateModal() {
+  const modal = document.getElementById('donateModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function handleUnlockSubmit() {
+  const entered = document.getElementById('unlockCodeInput').value.trim().toUpperCase();
+  const validCodes = (SAFE_CONFIG.UNLOCK_CODES || []).map(c => String(c).trim().toUpperCase());
+  const errMsg = document.getElementById('unlockErrorMsg');
+  if (!validCodes.includes(entered)) { errMsg.classList.remove('hidden'); return; }
+  errMsg.classList.add('hidden');
+  if (pendingCsvDownload) {
+    logDownloadEvent(`Mở khóa thành công (Mã: ${entered})`);
+    executeCsvDownload(pendingCsvDownload.records, pendingCsvDownload.filename);
+  }
+  closeDonateModal();
+  const toast = document.getElementById('thankYouToast');
+  toast.classList.remove('hidden');
+  setTimeout(() => toast.classList.add('hidden'), 4000);
+}
+
+document.getElementById('btnVerifyAndDownload').addEventListener('click', handleUnlockSubmit);
+document.getElementById('unlockCodeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); handleUnlockSubmit(); } });
+document.getElementById('btnCopyMomo').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(SAFE_CONFIG.MOMO_PHONE);
+    const btn = document.getElementById('btnCopyMomo');
+    btn.textContent = 'Đã chép';
+    setTimeout(() => { btn.textContent = 'Chép SĐT'; }, 2000);
+  } catch (e) { alert('SĐT MoMo: ' + SAFE_CONFIG.MOMO_PHONE); }
+});
+document.getElementById('btnCopyNote').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById('momoTransferNote').textContent);
+    const btn = document.getElementById('btnCopyNote');
+    btn.textContent = 'Đã chép';
+    setTimeout(() => { btn.textContent = 'Chép ND'; }, 2000);
+  } catch (e) {}
+});
+
+document.getElementById('btnExportPersonalCsv').addEventListener('click', () => openDonateModal(currentPersonalFilteredRecords, currentPersonalFilename, currentPersonalTransferTag, 'Cá nhân'));
+document.getElementById('btnExportUnitCsv').addEventListener('click', () => openDonateModal(currentUnitFilteredRecords, currentUnitFilename, currentUnitTransferTag, 'Đơn vị'));
+document.getElementById('btnExportAllCsv').addEventListener('click', () => openDonateModal(currentAllFilteredRecords, 'TongHop_SanPham_NCKH_DNTU', 'NCKH Toan truong - Zalo [SDT]', 'Toàn trường'));
+document.getElementById('btnFooterDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho NCKH - Zalo [SDT]', 'Footer'));
+document.getElementById('btnCloseDonateModal').addEventListener('click', closeDonateModal);
+document.getElementById('donateModal').addEventListener('click', (e) => { if (e.target.id === 'donateModal') closeDonateModal(); });
+
+window.addEventListener('DOMContentLoaded', loadFromRepo);
