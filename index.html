@@ -38,15 +38,8 @@
         <h1 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Cổng Tra cứu &amp; Thống kê Sản phẩm Khoa học (2026–2027)</h1>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex items-center">
         <span id="loadStatus" class="text-xs text-slate-700 bg-slate-100 px-3 py-1.5 rounded-md border border-slate-200 font-medium">Đang tải dữ liệu...</span>
-        <label class="cursor-pointer text-xs font-medium text-slate-700 bg-white border border-slate-300 px-3 py-1.5 rounded-md hover:bg-slate-50 transition">
-          Chọn tệp Excel cục bộ
-          <input type="file" id="manualFiles" accept=".xlsx,.xls" class="hidden" />
-        </label>
-        <button id="btnHeaderDonate" type="button" class="text-xs font-semibold text-white bg-gradient-to-r from-pink-700 to-rose-600 hover:from-pink-800 hover:to-rose-700 px-3.5 py-1.5 rounded-md shadow-sm transition">
-          Ủng hộ nâng cấp hệ thống
-        </button>
       </div>
     </div>
 
@@ -187,7 +180,7 @@
       </div>
     </section>
 
-      <!-- MỤC II: TỔNG QUAN TOÀN TRƯỜNG -->
+    <!-- MỤC II: TỔNG QUAN TOÀN TRƯỜNG -->
     <section id="sec-overview" class="space-y-5 scroll-mt-28">
       <div class="border-b border-slate-300 pb-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
@@ -478,8 +471,12 @@
   <footer class="border-t border-slate-200 bg-white mt-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3">
       <span>Phòng Khoa học Công nghệ — Trường Đại học Công nghệ Đồng Nai</span>
-      <div class="flex flex-wrap items-center gap-4">
+      <div class="flex flex-wrap items-center gap-3">
         <span class="font-medium text-slate-700">Cập nhật định kỳ vào Thứ 7 hàng tuần</span>
+        <label class="cursor-pointer text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 px-3 py-1.5 rounded-full hover:bg-slate-100 transition">
+          Chọn tệp Excel cục bộ
+          <input type="file" id="manualFiles" accept=".xlsx,.xls" class="hidden" />
+        </label>
         <button id="btnFooterDonate" type="button" class="text-pink-700 bg-pink-50 hover:bg-pink-100 border border-pink-200 font-semibold px-3.5 py-1.5 rounded-full transition">
           Ủng hộ nâng cấp hệ thống
         </button>
