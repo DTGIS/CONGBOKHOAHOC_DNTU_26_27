@@ -50,6 +50,7 @@
         <a href="#sec-unit" class="hover:text-blue-900 whitespace-nowrap">III. Thống kê Khoa &amp; Nhóm NC</a>
         <a href="#sec-all" class="hover:text-blue-900 whitespace-nowrap">IV. Danh mục tổng hợp</a>
         <a href="#sec-funding" class="hover:text-purple-900 whitespace-nowrap">V. Sản phẩm có kinh phí</a>
+        <a href="#sec-awards" class="hover:text-amber-800 whitespace-nowrap">VI. Thống kê giải thưởng</a>
       </div>
     </nav>
   </header>
@@ -378,6 +379,9 @@
           <p id="allTableCount" class="text-xs text-slate-500">0 bản ghi</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <select id="allSheetFilter" class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none">
+            <option value="ALL">Tất cả Sheet</option>
+          </select>
           <select id="allUnitGroupFilter" class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none">
             <option value="ALL">Tất cả khối đơn vị</option>
             <option value="FACULTY">Chỉ Khối Các Khoa</option>
@@ -386,6 +390,9 @@
           </select>
           <select id="allCategoryFilter" class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none">
             <option value="ALL">Tất cả Loại / Hạng</option>
+          </select>
+          <select id="allAwardFilter" class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none">
+            <option value="ALL">Tất cả Giải thưởng</option>
           </select>
           <input type="text" id="allSearchInput" placeholder="Tìm theo MSNS, tên, sản phẩm..."
             class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none" />
@@ -406,6 +413,7 @@
               <th class="px-3 py-3 font-semibold min-w-[160px]">Đơn vị</th>
               <th class="px-3 py-3 font-semibold min-w-[260px]">Tên bài báo / Sản phẩm</th>
               <th class="px-3 py-3 font-semibold min-w-[170px]">Tạp chí / Cuộc thi / Hội thảo</th>
+              <th class="px-3 py-3 font-semibold whitespace-nowrap">Giải thưởng</th>
               <th class="px-3 py-3 font-semibold whitespace-nowrap">IF</th>
               <th class="px-3 py-3 font-semibold min-w-[140px]">Vai trò</th>
               <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Số tiết</th>
@@ -462,6 +470,46 @@
             </tr>
           </thead>
           <tbody id="fundingTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MỤC VI: THỐNG KÊ GIẢI THƯỞNG CUỐI NĂM -->
+    <section id="sec-awards" class="space-y-3.5 scroll-mt-28">
+      <div class="border-b border-amber-200 pb-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold uppercase tracking-wide text-amber-950">VI. Thống kê sản phẩm đạt giải thưởng</h2>
+          <p id="awardTableSummary" class="text-xs text-slate-600 mt-0.5">0 sản phẩm đạt giải thưởng</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="awardRankFilter" class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-amber-700 focus:outline-none">
+            <option value="ALL">Tất cả hạng giải thưởng</option>
+          </select>
+          <button id="btnExportAwardCsv" class="text-xs font-semibold text-white bg-amber-700 hover:bg-amber-800 px-3.5 py-1.5 rounded-lg shadow-sm transition">
+            Trích xuất CSV giải thưởng
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-amber-200/80 shadow-sm table-scroll overflow-x-auto max-h-96">
+        <table class="w-full text-xs text-left">
+          <thead class="text-amber-950 uppercase bg-amber-50/80 sticky top-0 border-b border-amber-200">
+            <tr>
+              <th class="px-3 py-3 font-semibold whitespace-nowrap">STT</th>
+              <th class="px-3 py-3 font-semibold whitespace-nowrap">Loại / Hạng</th>
+              <th class="px-3 py-3 font-semibold whitespace-nowrap">Giải thưởng</th>
+              <th class="px-3 py-3 font-semibold whitespace-nowrap">MSNS</th>
+              <th class="px-3 py-3 font-semibold min-w-[150px]">Tác giả</th>
+              <th class="px-3 py-3 font-semibold min-w-[160px]">Đơn vị</th>
+              <th class="px-3 py-3 font-semibold min-w-[220px]">Tên Cuộc thi / Hội thảo</th>
+              <th class="px-3 py-3 font-semibold min-w-[240px]">Sản phẩm</th>
+              <th class="px-3 py-3 font-semibold min-w-[130px]">Vai trò</th>
+              <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Số tiết</th>
+              <th class="px-3 py-3 font-semibold whitespace-nowrap">Tình trạng</th>
+              <th class="px-3 py-3 font-semibold min-w-[140px]">Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody id="awardTableBody" class="divide-y divide-slate-200"></tbody>
         </table>
       </div>
     </section>
