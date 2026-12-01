@@ -51,6 +51,7 @@ let currentUnitTransferTag = 'NCKH Don vi';
 
 let currentAllFilteredRecords = [];
 let currentFundingFilteredRecords = [];
+let currentAwardFilteredRecords = [];
 let selectedUnit = null;
 let charts = {};
 let pendingCsvDownload = null;
@@ -144,6 +145,11 @@ function hasFundingEntry(r) {
   return raw !== '' && !['0', '-', 'khong', 'k', 'n a', 'na'].includes(raw);
 }
 
+function hasAwardEntry(r) {
+  const aw = normText(r.award);
+  return aw !== '' && !['khong', 'k', '-', '0', 'n a', 'na'].includes(aw);
+}
+
 function sheetToCleanObjects(sheet) {
   const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
   if (!matrix || matrix.length === 0) return [];
@@ -193,6 +199,7 @@ function mapSheetRow(row, sheetMode, sheetLabel) {
   const hoursRaw = String(getField(row, ['Số tiết NCKH', 'Số tiết', 'So tiet NCKH', 'So tiet']) || '').trim();
   const sharedHoursRaw = String(getField(row, ['Số tiết chia đồng tác giả DNTU', 'Số tiết chia ĐTG', 'So tiet chia dong tac gia DNTU']) || '').trim();
   const paymentRaw = String(getField(row, ['Tính tiền (nếu có)', 'Tính tiền', 'Tinh tien']) || '').trim();
+  const awardVal = String(getField(row, ['Giải thưởng', 'Giải thưởng (nếu có)', 'Giai thuong', 'Hạng giải']) || '').trim();
   const { unitType, unitName } = classifyUnit(getField(row, UNIT_FIELD_CANDIDATES));
 
   if (sheetMode === 'LOAI2') {
@@ -201,8 +208,7 @@ function mapSheetRow(row, sheetMode, sheetLabel) {
     const eventName = String(getField(row, ['Tên Cuộc thi/Hội thảo', 'Tên cuộc thi / Hội thảo', 'Tên tạp chí']) || '').trim();
     if (!author && !product && !eventName) return null;
 
-    const rawType = String(getField(row, ['Loại/Hạng', 'Loại', 'Hạng']) || '').trim();
-    const award = String(getField(row, ['Giải thưởng (nếu có)', 'Giải thưởng']) || '').trim();
+    const rawType = String(getField(row, ['Loại', 'Loại/Hạng', 'Hạng']) || '').trim();
     const categoryName = normalizeCategoryLabel(sheetMode, sheetLabel, rawType);
 
     return {
@@ -217,7 +223,7 @@ function mapSheetRow(row, sheetMode, sheetLabel) {
       venue: eventName || '',
       ifScore: '',
       role: String(getField(row, ['Vai trò']) || '').trim() || 'Chưa rõ',
-      awardOrNoteExtra: award,
+      award: awardVal,
       pubTime: formatExcelDate(getField(row, ['Thời gian công bố', 'Thời gian'])),
       issn: '',
       hours: parseNumber(hoursRaw), hoursRaw,
@@ -226,7 +232,7 @@ function mapSheetRow(row, sheetMode, sheetLabel) {
       coAuthorsDntu: String(getField(row, ['Đồng tác giả', 'Đồng tác giả DNTU']) || '').trim(),
       coAuthorsStudent: String(getField(row, ['Đồng tác giả sinh viên', 'Có tác giả sinh viên NTU']) || '').trim(),
       status: String(getField(row, ['Tình trạng']) || '').trim(),
-      note: [award ? `Giải thưởng: ${award}` : '', String(getField(row, ['Ghi chú']) || '').trim()].filter(Boolean).join(' | ')
+      note: String(getField(row, ['Ghi chú']) || '').trim()
     };
   }
 
@@ -250,7 +256,7 @@ function mapSheetRow(row, sheetMode, sheetLabel) {
     venue: journal,
     ifScore: String(getField(row, ['IF']) || '').trim(),
     role: String(getField(row, ['Vai trò']) || '').trim() || 'Chưa rõ',
-    awardOrNoteExtra: rawRank,
+    award: awardVal,
     pubTime: formatExcelDate(getField(row, ['Thời gian công bố'])),
     issn: String(getField(row, ['ISSN/ISBN', 'ISSN', 'ISBN']) || '').trim(),
     hours: parseNumber(hoursRaw), hoursRaw,
@@ -353,13 +359,50 @@ function getNncList() {
   return [...new Set(rawRecords.filter(r => r.unitType === 'NNC').map(r => r.unit))].sort((a, b) => a.localeCompare(b, 'vi'));
 }
 
+function populateAllExtraFilters() {
+  const sheetSel = document.getElementById('allSheetFilter');
+  const sheetCounts = new Map();
+  rawRecords.forEach(r => {
+    const sName = r.sheetName || 'Khác';
+    sheetCounts.set(sName, (sheetCounts.get(sName) || 0) + 1);
+  });
+  sheetSel.innerHTML = `<option value="ALL">Tất cả Sheet (${rawRecords.length})</option>` +
+    [...sheetCounts.entries()].map(([s, cnt]) => `<option value="${s.replace(/"/g, '&quot;')}">${s} (${cnt})</option>`).join('');
+
+  const awardSel = document.getElementById('allAwardFilter');
+  const awardRankSel = document.getElementById('awardRankFilter');
+  const awardCounts = new Map();
+  let totalWithAward = 0;
+
+  rawRecords.forEach(r => {
+    if (hasAwardEntry(r)) {
+      const aw = String(r.award || '').trim();
+      totalWithAward++;
+      awardCounts.set(aw, (awardCounts.get(aw) || 0) + 1);
+    }
+  });
+
+  const sortedAwards = [...awardCounts.entries()].sort((a, b) => b[1] - a[1]);
+  awardSel.innerHTML =
+    `<option value="ALL">Tất cả Giải thưởng (${rawRecords.length})</option>` +
+    `<option value="HAS_AWARD">Có đạt giải thưởng (${totalWithAward})</option>` +
+    `<option value="NO_AWARD">Không có giải thưởng (${rawRecords.length - totalWithAward})</option>` +
+    sortedAwards.map(([aw, cnt]) => `<option value="${aw.replace(/"/g, '&quot;')}">Giải: ${aw} (${cnt})</option>`).join('');
+
+  awardRankSel.innerHTML =
+    `<option value="ALL">Tất cả hạng giải thưởng (${totalWithAward})</option>` +
+    sortedAwards.map(([aw, cnt]) => `<option value="${aw.replace(/"/g, '&quot;')}">${aw} (${cnt})</option>`).join('');
+}
+
 function initPage() {
   buildLecturerSuggestions();
   populateDynamicCategoryDropdown('allCategoryFilter', rawRecords, 'Tất cả Loại / Hạng');
+  populateAllExtraFilters();
   renderOverview();
   renderUnitButtons();
   renderAllTable();
   renderFundingTable();
+  renderAwardTable();
 }
 
 /* ================= HÀM HỖ TRỢ HIỂN THỊ ĐỘNG THEO LOẠI/HẠNG ================= */
@@ -370,6 +413,11 @@ function getCategoryBadge(r) {
 
 function getSheetBadge(sheetName) {
   return `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200">${sheetName || '-'}</span>`;
+}
+
+function getAwardBadge(awardStr) {
+  if (!awardStr) return '-';
+  return `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">${awardStr}</span>`;
 }
 
 function getUnitGroupLabel(r) {
@@ -589,7 +637,7 @@ function renderPersonalTableRows() {
       <td class="px-3 py-2.5 text-slate-700 whitespace-nowrap">${r.pubTime}</td>
       <td class="px-3 py-2.5 text-slate-700 whitespace-nowrap">${r.status}</td>
       <td class="px-3 py-2.5 text-slate-600">${r.coAuthorsDntu}</td>
-      <td class="px-3 py-2.5 text-slate-500">${r.note}</td>
+      <td class="px-3 py-2.5 text-slate-500">${[r.award ? 'Giải: ' + r.award : '', r.note].filter(Boolean).join(' | ')}</td>
     </tr>
   `).join('');
 }
@@ -801,7 +849,7 @@ function renderUnitTableRows() {
         <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${r.sharedHours ? formatHours(r.sharedHours) : '-'}</td>
         <td class="px-3 py-2.5 text-slate-700 whitespace-nowrap">${r.status}</td>
         <td class="px-3 py-2.5 text-slate-600">${r.coAuthorsDntu}</td>
-        <td class="px-3 py-2.5 text-slate-500">${r.note}</td>
+        <td class="px-3 py-2.5 text-slate-500">${[r.award ? 'Giải: ' + r.award : '', r.note].filter(Boolean).join(' | ')}</td>
       </tr>
     `).join('');
   }
@@ -837,16 +885,25 @@ document.getElementById('btnClearUnit').addEventListener('click', closeUnitResul
 
 /* ================= MỤC IV: DANH MỤC TỔNG HỢP TOÀN TRƯỜNG ================= */
 function renderAllTable() {
+  const sheetVal = document.getElementById('allSheetFilter').value;
   const uGroup = document.getElementById('allUnitGroupFilter').value;
   const cat = document.getElementById('allCategoryFilter').value;
+  const awardVal = document.getElementById('allAwardFilter').value;
   const q = normText(document.getElementById('allSearchInput').value);
 
   const list = rawRecords.filter(r => {
+    if (sheetVal !== 'ALL' && (r.sheetName || 'Khác') !== sheetVal) return false;
     if (uGroup === 'FACULTY' && r.unitType !== 'FACULTY') return false;
     if (uGroup === 'NNC' && r.unitType !== 'NNC') return false;
     if (uGroup === 'OTHER_UNIT' && (r.unitType === 'FACULTY' || r.unitType === 'NNC')) return false;
     if (cat !== 'ALL' && r.categoryName !== cat) return false;
-    if (q && !normText(`${r.msns} ${r.author} ${r.unit} ${r.title} ${r.venue} ${r.categoryName} ${r.coAuthorsDntu} ${r.note}`).includes(q)) return false;
+
+    const hasAw = hasAwardEntry(r);
+    if (awardVal === 'HAS_AWARD' && !hasAw) return false;
+    if (awardVal === 'NO_AWARD' && hasAw) return false;
+    if (!['ALL', 'HAS_AWARD', 'NO_AWARD'].includes(awardVal) && String(r.award || '').trim() !== awardVal) return false;
+
+    if (q && !normText(`${r.msns} ${r.author} ${r.unit} ${r.title} ${r.venue} ${r.categoryName} ${r.award} ${r.coAuthorsDntu} ${r.note}`).includes(q)) return false;
     return true;
   });
 
@@ -863,6 +920,7 @@ function renderAllTable() {
       <td class="px-3 py-2.5 text-slate-700">${r.unit}</td>
       <td class="px-3 py-2.5 text-slate-800">${r.title}</td>
       <td class="px-3 py-2.5 italic text-slate-600">${r.venue}</td>
+      <td class="px-3 py-2.5 whitespace-nowrap">${getAwardBadge(r.award)}</td>
       <td class="px-3 py-2.5 text-center font-medium text-slate-800 whitespace-nowrap">${r.ifScore}</td>
       <td class="px-3 py-2.5 text-slate-700">${r.role}</td>
       <td class="px-3 py-2.5 text-right font-semibold text-teal-900 whitespace-nowrap">${r.hours ? formatHours(r.hours) : '-'}</td>
@@ -878,8 +936,10 @@ function renderAllTable() {
   `).join('');
 }
 
+document.getElementById('allSheetFilter').addEventListener('change', renderAllTable);
 document.getElementById('allUnitGroupFilter').addEventListener('change', renderAllTable);
 document.getElementById('allCategoryFilter').addEventListener('change', renderAllTable);
+document.getElementById('allAwardFilter').addEventListener('change', renderAllTable);
 document.getElementById('allSearchInput').addEventListener('input', renderAllTable);
 
 /* ================= MỤC V: BẢNG TRÍCH XUẤT RIÊNG SẢN PHẨM CÓ KINH PHÍ ================= */
@@ -931,6 +991,44 @@ function renderFundingTable() {
 
 document.getElementById('fundingStatusFilter').addEventListener('change', renderFundingTable);
 
+/* ================= MỤC VI: THỐNG KÊ GIẢI THƯỞNG CUỐI NĂM ================= */
+function renderAwardTable() {
+  const rankVal = document.getElementById('awardRankFilter').value;
+  const baseAwards = rawRecords.filter(hasAwardEntry);
+
+  const list = baseAwards.filter(r => rankVal === 'ALL' || String(r.award || '').trim() === rankVal);
+  currentAwardFilteredRecords = list;
+
+  const totalHours = list.reduce((s, r) => s + r.hours, 0);
+  document.getElementById('awardTableSummary').textContent =
+    `${list.length} sản phẩm đạt giải thưởng — Tổng số tiết NCKH: ${formatHours(totalHours)} tiết`;
+
+  const tbody = document.getElementById('awardTableBody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-6 text-center text-slate-400">Chưa ghi nhận sản phẩm đạt giải thưởng trong dữ liệu.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((r, i) => `
+    <tr class="hover:bg-amber-50/30">
+      <td class="px-3 py-2.5 text-slate-500 whitespace-nowrap">${i + 1}</td>
+      <td class="px-3 py-2.5 whitespace-nowrap">${getCategoryBadge(r)}</td>
+      <td class="px-3 py-2.5 whitespace-nowrap">${getAwardBadge(r.award)}</td>
+      <td class="px-3 py-2.5 font-mono text-slate-600 whitespace-nowrap">${r.msns}</td>
+      <td class="px-3 py-2.5 font-medium text-slate-900">${r.author}</td>
+      <td class="px-3 py-2.5 text-slate-700">${r.unit}</td>
+      <td class="px-3 py-2.5 italic text-slate-700">${r.venue}</td>
+      <td class="px-3 py-2.5 text-slate-900 font-medium">${r.title}</td>
+      <td class="px-3 py-2.5 text-slate-700">${r.role}</td>
+      <td class="px-3 py-2.5 text-right font-semibold text-teal-900 whitespace-nowrap">${r.hours ? formatHours(r.hours) : '-'}</td>
+      <td class="px-3 py-2.5 text-slate-700 whitespace-nowrap">${r.status}</td>
+      <td class="px-3 py-2.5 text-slate-500">${r.note}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('awardRankFilter').addEventListener('change', renderAwardTable);
+
 /* ================= MODAL ỦNG HỘ NÂNG CẤP HỆ THỐNG & TẢI TỆP CSV ================= */
 function logDownloadEvent(actionLabel) {
   if (!SAFE_CONFIG.LOG_WEBHOOK_URL) return;
@@ -971,10 +1069,10 @@ function setupMomoModalContent(noteText) {
 }
 
 function executeCsvDownload(records, filename) {
-  const headers = ['STT','Sheet','Loại / Hạng','Khối đơn vị','MSNS','Họ và tên / Tác giả','Đơn vị','Tên bài báo / Sản phẩm','Tạp chí / Cuộc thi / Hội thảo','IF','Vai trò','Số tiết NCKH','Số tiết chia ĐTG','Tính tiền (VNĐ)','Thời gian công bố','ISSN/ISBN','Tình trạng','Đồng tác giả DNTU','Tác giả sinh viên','Ghi chú'];
+  const headers = ['STT','Sheet','Loại / Hạng','Khối đơn vị','MSNS','Họ và tên / Tác giả','Đơn vị','Tên bài báo / Sản phẩm','Tạp chí / Cuộc thi / Hội thảo','Giải thưởng','IF','Vai trò','Số tiết NCKH','Số tiết chia ĐTG','Tính tiền (VNĐ)','Thời gian công bố','ISSN/ISBN','Tình trạng','Đồng tác giả DNTU','Tác giả sinh viên','Ghi chú'];
   const rows = records.map((r, i) => [
     r.stt || i + 1, r.sheetName, r.categoryName, getUnitGroupLabel(r), r.msns, r.author, r.unit,
-    r.title, r.venue, r.ifScore, r.role,
+    r.title, r.venue, r.award || '', r.ifScore, r.role,
     r.hours || '', r.sharedHours || '', r.payment || r.paymentRaw || '',
     r.pubTime, r.issn, r.status, r.coAuthorsDntu, r.coAuthorsStudent, r.note
   ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
@@ -1056,11 +1154,11 @@ document.getElementById('btnExportPersonalCsv').addEventListener('click', () => 
 document.getElementById('btnExportUnitCsv').addEventListener('click', () => openDonateModal(currentUnitFilteredRecords, currentUnitFilename, currentUnitTransferTag, 'Đơn vị'));
 document.getElementById('btnExportAllCsv').addEventListener('click', () => openDonateModal(currentAllFilteredRecords, 'TongHop_SanPham_NCKH_DNTU', 'NCKH Toan truong - Zalo [SDT]', 'Toàn trường'));
 document.getElementById('btnExportFundingCsv').addEventListener('click', () => openDonateModal(currentFundingFilteredRecords, 'DanhMuc_SanPham_KinhPhi_DNTU', 'NCKH Kinh phi - Zalo [SDT]', 'Kinh phí'));
+document.getElementById('btnExportAwardCsv').addEventListener('click', () => openDonateModal(currentAwardFilteredRecords, 'DanhMuc_GiaiThuong_NCKH_DNTU', 'NCKH Giai thuong - Zalo [SDT]', 'Giải thưởng'));
 document.getElementById('btnFooterDonate').addEventListener('click', () => openDonateModal(null, null, 'Ung ho nang cap he thong - Zalo [SDT]', 'Footer'));
 document.getElementById('btnCloseDonateModal').addEventListener('click', closeDonateModal);
 document.getElementById('donateModal').addEventListener('click', (e) => { if (e.target.id === 'donateModal') closeDonateModal(); });
 
-// Tự động hiện pop-up gợi ý ủng hộ sau 1 phút (60 giây) truy cập
 function scheduleAutoDonatePopup() {
   const delayMs = (SAFE_CONFIG.AUTO_POPUP_SECONDS || 60) * 1000;
   setTimeout(() => {
