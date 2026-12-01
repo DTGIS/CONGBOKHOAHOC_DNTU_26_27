@@ -62,7 +62,7 @@
       <div class="px-6 py-4 bg-gradient-to-r from-slate-50 to-blue-50/40 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-base font-bold uppercase tracking-wide text-blue-950">I. Tra cứu sản phẩm khoa học cá nhân</h2>
-          <p class="text-xs text-slate-600 mt-0.5">Tổng hợp đầy đủ bài báo khoa học và sản phẩm Loại 2 (Cuộc thi/Hội thảo/Giải thưởng) của giảng viên.</p>
+          <p class="text-xs text-slate-600 mt-0.5">Tổng hợp đầy đủ bài báo khoa học (ISI, Scopus, Loại 1 Khác) và sản phẩm Loại 2 của giảng viên.</p>
         </div>
         <button id="btnClearPersonal" class="self-start sm:self-auto text-xs text-rose-700 hover:text-rose-900 font-semibold underline hidden">Xóa kết quả tra cứu</button>
       </div>
@@ -108,7 +108,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="personalCategoryFilter" class="rounded-lg border-slate-300 border px-3 py-2 text-xs bg-white focus:border-blue-900 focus:outline-none">
-              <option value="ALL">Tất cả Loại / Hạng cá nhân</option>
+              <option value="ALL">Tất cả loại hình cá nhân</option>
             </select>
             <button id="btnExportPersonalCsv" class="text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 px-4 py-2 rounded-lg shadow-sm transition">Trích xuất CSV cá nhân</button>
           </div>
@@ -121,9 +121,9 @@
             <p id="pRoleSplit" class="text-[11px] text-slate-600 mt-1">Chính: 0 | ĐTG: 0</p>
           </div>
           <div class="bg-blue-50/40 p-4 rounded-lg border border-blue-100 border-l-4 border-l-blue-900">
-            <p class="text-xs text-slate-600 font-medium">Số loại hình tham gia</p>
-            <p id="pTypeCount" class="text-2xl font-bold text-blue-900 mt-1">0</p>
-            <p id="pTopTypeNote" class="text-[11px] text-slate-600 mt-1 truncate">-</p>
+            <p class="text-xs text-slate-600 font-medium">Bài gắn 17SDGs (ISI/Scopus)</p>
+            <p id="pSdgCount" class="text-2xl font-bold text-blue-900 mt-1">0 bài</p>
+            <p id="pSdgSplit" class="text-[11px] text-slate-600 mt-1">ISI: 0 | Scopus: 0</p>
           </div>
           <div class="bg-teal-50/40 p-4 rounded-lg border border-teal-100 border-l-4 border-l-teal-700">
             <p class="text-xs text-slate-600 font-medium">Tổng số tiết NCKH</p>
@@ -137,15 +137,15 @@
           </div>
         </div>
 
-        <div id="pDynamicTypeCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+        <div id="pDynamicTypeCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="border border-slate-200 rounded-lg p-4 bg-white">
-            <h4 class="text-xs font-bold text-slate-700 uppercase mb-3">1. Cơ cấu theo cột Loại / Hạng</h4>
+            <h4 class="text-xs font-bold text-slate-700 uppercase mb-3">1. Cơ cấu theo loại hình</h4>
             <div class="h-56"><canvas id="chartPersonalType"></canvas></div>
           </div>
           <div class="border border-slate-200 rounded-lg p-4 bg-white">
-            <h4 class="text-xs font-bold text-slate-700 uppercase mb-3">2. Số tiết theo Loại / Hạng</h4>
+            <h4 class="text-xs font-bold text-slate-700 uppercase mb-3">2. Số tiết theo loại hình</h4>
             <div class="h-56"><canvas id="chartPersonalHours"></canvas></div>
           </div>
           <div class="border border-slate-200 rounded-lg p-4 bg-white">
@@ -161,11 +161,12 @@
               <thead class="text-slate-700 uppercase bg-slate-100 sticky top-0 border-b border-slate-200">
                 <tr>
                   <th class="px-3 py-3 font-semibold whitespace-nowrap">STT</th>
-                  <th class="px-3 py-3 font-semibold whitespace-nowrap">Sheet</th>
+                  <th class="px-3 py-3 font-semibold whitespace-nowrap">Nhóm loại</th>
                   <th class="px-3 py-3 font-semibold whitespace-nowrap">Loại / Hạng</th>
                   <th class="px-3 py-3 font-semibold min-w-[260px]">Tên bài báo / Sản phẩm</th>
                   <th class="px-3 py-3 font-semibold min-w-[180px]">Tạp chí / Cuộc thi / Hội thảo</th>
-                  <th class="px-3 py-3 font-semibold min-w-[140px]">DOI</th>
+                  <th class="px-3 py-3 font-semibold whitespace-nowrap">17SDGs</th>
+                  <th class="px-3 py-3 font-semibold min-w-[130px]">DOI</th>
                   <th class="px-3 py-3 font-semibold min-w-[140px]">Vai trò cá nhân</th>
                   <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Số tiết</th>
                   <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Tiết chia ĐTG</th>
@@ -182,12 +183,12 @@
       </div>
     </section>
 
-    <!-- MỤC II: TỔNG QUAN TOÀN TRƯỜNG (GOM CHUNG TẤT CẢ CÁC SHEET) -->
+    <!-- MỤC II: TỔNG QUAN TOÀN TRƯỜNG -->
     <section id="sec-overview" class="space-y-5 scroll-mt-28">
       <div class="border-b border-slate-300 pb-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-base font-bold uppercase tracking-wide text-slate-900">II. Tổng quan sản phẩm NCKH toàn trường</h2>
-          <span class="text-xs text-slate-500">Tổng hợp chung toàn bộ sản phẩm khoa học (ISI, Scopus, Loại 1 Khác và Loại 2)</span>
+          <span class="text-xs text-slate-500">Gom chung bài ISI, Scopus (chia hạng Q1–Q4 trong thẻ nhỏ) và các loại hình khác</span>
         </div>
         <label class="inline-flex items-center gap-2 text-xs font-medium text-purple-950 bg-purple-50 hover:bg-purple-100/80 border border-purple-200 px-3 py-1.5 rounded-lg cursor-pointer transition select-none">
           <input type="checkbox" id="toggleOverviewMoney" class="rounded text-purple-700 focus:ring-0" />
@@ -195,11 +196,16 @@
         </label>
       </div>
 
-      <div id="ovKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div id="ovKpiGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
         <div class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-slate-800 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 uppercase">Tổng sản phẩm</p>
           <p id="ovTotal" class="text-2xl font-bold text-slate-900 mt-1.5">0 sản phẩm</p>
           <p id="ovUnique" class="text-[11px] text-slate-500 mt-1">0 tên không trùng</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-blue-900 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Bài 17SDGs (ISI / Scopus)</p>
+          <p id="ovSdgTotal" class="text-2xl font-bold text-blue-900 mt-1.5">0 bài</p>
+          <p id="ovSdgSplit" class="text-[11px] text-teal-800 font-semibold mt-1">ISI: 0 | Scopus: 0</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-sky-600 shadow-sm">
           <p class="text-xs font-semibold text-slate-500 uppercase">Khoa / Nhóm NC</p>
@@ -216,23 +222,23 @@
           <p id="ovAccepted" class="text-2xl font-bold text-emerald-800 mt-1.5">0 sản phẩm</p>
           <p id="ovPendingAccept" class="text-[11px] text-slate-500 mt-1">Chưa nghiệm thu: 0 SP</p>
         </div>
-        <div id="ovMoneyCard" class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-purple-700 shadow-sm col-span-2 lg:col-span-1 hidden">
+        <div id="ovMoneyCard" class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-purple-700 shadow-sm col-span-2 md:col-span-1 hidden">
           <p class="text-xs font-semibold text-slate-500 uppercase">Kinh phí</p>
           <p id="ovMoney" class="text-xl font-bold text-purple-900 mt-1.5">0 đ</p>
           <p id="ovMoneyDetail" class="text-[11px] text-slate-600 font-medium mt-1">0 SP có số tiền • 0 SP ĐK</p>
         </div>
       </div>
 
-      <!-- Bảng thống kê động theo từng giá trị cột Loại/Hạng -->
+      <!-- Thẻ tổng hợp theo nhóm loại (ISI, Scopus tách Q1/Q2... trong thẻ nhỏ) -->
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Phân loại chi tiết tự động theo cột Loại / Hạng</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">Tự động cập nhật khi file Excel bổ sung thêm loại hình mới</p>
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Phân loại chi tiết theo Nhóm sản phẩm (Tách Q1–Q4 trong thẻ nhỏ)</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Bài ISI và Scopus được đếm chung theo danh mục, hiển thị chi tiết phân hạng Q1/Q2/Q3/Q4 ngay bên dưới mỗi thẻ</p>
           </div>
-          <span id="dynamicTypeCountBadge" class="text-xs text-blue-900 bg-blue-50 border border-blue-200 font-semibold px-3 py-1 rounded-full">0 loại</span>
+          <span id="dynamicTypeCountBadge" class="text-xs text-blue-900 bg-blue-50 border border-blue-200 font-semibold px-3 py-1 rounded-full">0 nhóm</span>
         </div>
-        <div id="dynamicTypeCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+        <div id="dynamicTypeCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -252,14 +258,14 @@
         </div>
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">3. Tỷ trọng từng Loại / Hạng toàn trường</h3>
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">3. Tỷ trọng từng nhóm sản phẩm</h3>
             <span class="text-xs text-slate-500">Biểu đồ Doughnut</span>
           </div>
           <div class="h-64"><canvas id="chartOvTypeShare"></canvas></div>
         </div>
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">4. Tổng số tiết NCKH theo từng Loại / Hạng</h3>
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">4. Tổng số tiết NCKH theo từng nhóm</h3>
             <span class="text-xs text-slate-500">Biểu đồ cột</span>
           </div>
           <div class="h-64"><canvas id="chartOvStatusHours"></canvas></div>
@@ -304,7 +310,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="unitCategoryFilter" class="rounded-lg border-slate-300 border px-3 py-2 text-xs bg-white focus:border-indigo-700 focus:outline-none">
-                <option value="ALL">Tất cả Loại / Hạng của đơn vị</option>
+                <option value="ALL">Tất cả loại hình của đơn vị</option>
               </select>
               <button id="btnExportUnitCsv" class="text-xs font-semibold text-white bg-indigo-700 hover:bg-indigo-800 px-4 py-2 rounded-lg shadow-sm transition">Trích xuất CSV đơn vị</button>
             </div>
@@ -317,9 +323,9 @@
               <p id="uMemberNote" class="text-[11px] text-slate-500 mt-1">-</p>
             </div>
             <div class="bg-blue-50/40 p-4 rounded-lg border border-blue-100 border-l-4 border-l-blue-900">
-              <p class="text-xs text-slate-600 font-medium">Số loại hình của đơn vị</p>
-              <p id="uTypeCount" class="text-2xl font-bold text-blue-900 mt-1">0</p>
-              <p id="uTopTypeNote" class="text-[11px] text-slate-600 mt-1 truncate">-</p>
+              <p class="text-xs text-slate-600 font-medium">Bài 17SDGs (ISI / Scopus)</p>
+              <p id="uSdgCount" class="text-2xl font-bold text-blue-900 mt-1">0 bài</p>
+              <p id="uSdgSplit" class="text-[11px] text-slate-600 mt-1">ISI: 0 | Scopus: 0</p>
             </div>
             <div class="bg-teal-50/40 p-4 rounded-lg border border-teal-100 border-l-4 border-l-teal-700">
               <p class="text-xs text-slate-600 font-medium">Tổng số tiết NCKH</p>
@@ -333,7 +339,7 @@
             </div>
           </div>
 
-          <div id="uDynamicTypeCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+          <div id="uDynamicTypeCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="border border-slate-200 rounded-lg p-4">
@@ -341,7 +347,7 @@
               <div class="h-64"><canvas id="chartUnit1"></canvas></div>
             </div>
             <div class="border border-slate-200 rounded-lg p-4">
-              <h4 id="uChart2Title" class="text-xs font-bold text-slate-700 uppercase mb-3">Cơ cấu theo cột Loại / Hạng</h4>
+              <h4 id="uChart2Title" class="text-xs font-bold text-slate-700 uppercase mb-3">Cơ cấu theo nhóm sản phẩm</h4>
               <div class="h-64"><canvas id="chartUnit2"></canvas></div>
             </div>
           </div>
@@ -351,13 +357,14 @@
               <thead class="text-slate-700 uppercase bg-slate-100 sticky top-0 border-b border-slate-200">
                 <tr>
                   <th class="px-3 py-3 font-semibold whitespace-nowrap">STT</th>
-                  <th class="px-3 py-3 font-semibold whitespace-nowrap">Sheet</th>
+                  <th class="px-3 py-3 font-semibold whitespace-nowrap">Nhóm loại</th>
                   <th class="px-3 py-3 font-semibold whitespace-nowrap">Loại / Hạng</th>
                   <th class="px-3 py-3 font-semibold whitespace-nowrap">MSNS</th>
                   <th class="px-3 py-3 font-semibold min-w-[150px]">Họ và tên / Tác giả</th>
                   <th class="px-3 py-3 font-semibold min-w-[260px]">Tên bài báo / Sản phẩm</th>
                   <th class="px-3 py-3 font-semibold min-w-[170px]">Tạp chí / Cuộc thi / Hội thảo</th>
-                  <th class="px-3 py-3 font-semibold min-w-[140px]">DOI</th>
+                  <th class="px-3 py-3 font-semibold whitespace-nowrap">17SDGs</th>
+                  <th class="px-3 py-3 font-semibold min-w-[130px]">DOI</th>
                   <th class="px-3 py-3 font-semibold min-w-[140px]">Vai trò</th>
                   <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Số tiết</th>
                   <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Tiết chia ĐTG</th>
@@ -390,9 +397,14 @@
             <option value="OTHER_UNIT">Đơn vị khác / Chưa phân đơn vị</option>
           </select>
           <select id="allCategoryFilter" class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none">
-            <option value="ALL">Tất cả Loại / Hạng</option>
+            <option value="ALL">Tất cả nhóm loại</option>
           </select>
-          <input type="text" id="allSearchInput" placeholder="Tìm theo MSNS, tên, sản phẩm, DOI..."
+          <select id="allSdgFilter" class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none">
+            <option value="ALL">Tất cả 17SDGs</option>
+            <option value="HAS_SDG">Có gắn 17SDGs (ISI/Scopus)</option>
+            <option value="NO_SDG">Chưa gắn 17SDGs</option>
+          </select>
+          <input type="text" id="allSearchInput" placeholder="Tìm MSNS, tên, sản phẩm, DOI, SDG..."
             class="rounded-lg border-slate-300 border px-3 py-1.5 text-xs bg-white focus:border-blue-900 focus:outline-none" />
           <button id="btnExportAllCsv" class="text-xs font-semibold text-white bg-slate-800 hover:bg-slate-900 px-3.5 py-1.5 rounded-lg shadow-sm transition">Trích xuất CSV theo bộ lọc</button>
         </div>
@@ -404,6 +416,7 @@
             <tr>
               <th class="px-3 py-3 font-semibold whitespace-nowrap">STT</th>
               <th class="px-3 py-3 font-semibold whitespace-nowrap">Sheet</th>
+              <th class="px-3 py-3 font-semibold whitespace-nowrap">Nhóm loại</th>
               <th class="px-3 py-3 font-semibold whitespace-nowrap">Loại / Hạng</th>
               <th class="px-3 py-3 font-semibold whitespace-nowrap">Khối</th>
               <th class="px-3 py-3 font-semibold whitespace-nowrap">MSNS</th>
@@ -411,7 +424,8 @@
               <th class="px-3 py-3 font-semibold min-w-[160px]">Đơn vị</th>
               <th class="px-3 py-3 font-semibold min-w-[260px]">Tên bài báo / Sản phẩm</th>
               <th class="px-3 py-3 font-semibold min-w-[170px]">Tạp chí / Cuộc thi / Hội thảo</th>
-              <th class="px-3 py-3 font-semibold min-w-[140px]">DOI</th>
+              <th class="px-3 py-3 font-semibold whitespace-nowrap">17SDGs</th>
+              <th class="px-3 py-3 font-semibold min-w-[130px]">DOI</th>
               <th class="px-3 py-3 font-semibold whitespace-nowrap">IF</th>
               <th class="px-3 py-3 font-semibold min-w-[140px]">Vai trò</th>
               <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Số tiết</th>
