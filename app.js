@@ -1,5 +1,6 @@
 const SAFE_CONFIG = (typeof APP_CONFIG !== 'undefined') ? APP_CONFIG : {
   FILE_EXCEL_CANDIDATES: ['Tonghopsanpham_26_27.xlsx', 'Tonghopsanpham_26_27.xls'],
+  FILE_STAFF_CANDIDATES: ['Danhsachnhansu_DNTU.xlsx', 'Danhsachnhansu_DNTU.xls'],
   MOMO_PHONE: '0372251694',
   ZALO_PHONE: '0372251694',
   MOMO_QR_IMAGE: 'momo_qr.jpg',
@@ -35,6 +36,9 @@ const BADGE_THEMES = [
 ];
 
 let rawRecords = [];
+let staffDirectory = [];
+let currentAuthenticatedUser = null;
+
 let dynamicCategoryList = [];
 let categoryColorMap = {};
 let categoryBadgeMap = {};
@@ -145,6 +149,29 @@ function hasFundingEntry(r) {
   return raw !== '' && !['0', '-', 'khong', 'k', 'n a', 'na'].includes(raw);
 }
 
+function calcFundingBreakdown(records) {
+  let totalMoney = 0, accMoney = 0, accPaidCnt = 0, accRegCnt = 0;
+  let pendMoney = 0, pendPaidCnt = 0, pendRegCnt = 0;
+
+  records.forEach(r => {
+    totalMoney += r.payment;
+    const isAcc = isAcceptedStatus(r.status);
+    if (isAcc) {
+      accMoney += r.payment;
+      if (r.payment > 0) accPaidCnt++;
+      else if (hasFundingEntry(r)) accRegCnt++;
+    } else {
+      pendMoney += r.payment;
+      if (r.payment > 0) pendPaidCnt++;
+      else if (hasFundingEntry(r)) pendRegCnt++;
+    }
+  });
+
+  const accText = `Đã NT: ${formatMoney(accMoney)} (${accPaidCnt} SP${accRegCnt > 0 ? ` • ${accRegCnt} ĐK` : ''})`;
+  const pendText = `Chưa NT: ${formatMoney(pendMoney)} (${pendPaidCnt} SP${pendRegCnt > 0 ? ` • ${pendRegCnt} ĐK` : ''})`;
+  return { totalMoney, accText, pendText };
+}
+
 function hasAwardEntry(r) {
   if (r.sheetMode !== 'LOAI2') return false;
   const aw = normText(r.award);
@@ -203,8 +230,114 @@ function normalizeCategoryLabel(sheetMode, sheetLabel, rawTypeOrRank) {
   return sheetLabel || 'Sản phẩm khác';
 }
 
-const UNIT_FIELD_CANDIDATES = ['Đơn vị', 'Đơn Vị', 'Khoa', 'Đơn vị công tác', 'Nhóm nghiên cứu'];
+const UNIT_FIELD_CANDIDATES = ['Đơn vị', 'Đơn Vị', 'Khoa', 'Đơn vị công tác', 'Nhóm nghiên cứu', 'Phòng/Khoa'];
 
+/* ================= CỔNG XÁC THỰC NHÂN SỰ DNTU ================= */
+async function loadStaffDirectory() {
+  const candidates = SAFE_CONFIG.FILE_STAFF_CANDIDATES || ['Danhsachnhansu_DNTU.xlsx', 'Danhsachnhansu_DNTU.xls'];
+  const noteEl = document.getElementById('staffDatasetNote');
+  for (const url of candidates) {
+    try {
+      const res = await fetch(`${url}?v=${Date.now()}`);
+      if (res.ok) {
+        const wb = XLSX.read(await res.arrayBuffer(), { type: 'array' });
+        let list = [];
+        wb.SheetNames.forEach(sName => {
+          const rows = sheetToCleanObjects(wb.Sheets[sName]);
+          rows.forEach(r => {
+            const msns = String(getField(r, ['MSNS', 'Mã nhân sự', 'Ma nhan su', 'Mã NV', 'Ma NV']) || '').trim();
+            const name = String(getField(r, ['Họ và Tên', 'Họ Và Tên', 'Họ tên', 'Tác giả', 'Cán bộ']) || '').trim();
+            const unit = String(getField(r, UNIT_FIELD_CANDIDATES) || '').trim();
+            if (msns && name) list.push({ msns, name, unit });
+          });
+        });
+        staffDirectory = list;
+        if (noteEl) noteEl.textContent = `Sẵn sàng xác thực (${list.length} cán bộ/giảng viên DNTU)`;
+        return;
+      }
+    } catch (e) {}
+  }
+  if (noteEl) noteEl.textContent = 'Sẵn sàng xác thực theo dữ liệu hệ thống DNTU';
+}
+
+function findMatchedDntuStaff(inputMsns, inputName) {
+  const mNorm = normText(inputMsns);
+  const nClean = cleanPersonName(inputName);
+  if (!mNorm || !nClean) return null;
+
+  const inStaff = staffDirectory.find(s => normText(s.msns) === mNorm && cleanPersonName(s.name) === nClean);
+  if (inStaff) return inStaff;
+
+  const inPubs = rawRecords.find(r => normText(r.msns) === mNorm && cleanPersonName(r.author) === nClean);
+  if (inPubs) return { msns: inPubs.msns, name: inPubs.author, unit: inPubs.unit };
+
+  return null;
+}
+
+function unlockPortalForStaff(staffObj, isRestoredSession = false) {
+  currentAuthenticatedUser = staffObj;
+  sessionStorage.setItem('dntu_verified_staff', JSON.stringify(staffObj));
+
+  document.getElementById('staffAuthGate').classList.add('hidden');
+  document.getElementById('protectedMainContent').classList.remove('hidden');
+  document.getElementById('protectedNavBar').classList.remove('hidden');
+
+  const badge = document.getElementById('authUserBadge');
+  badge.classList.remove('hidden');
+  document.getElementById('authUserText').textContent = `${staffObj.name} (${staffObj.msns})`;
+
+  const pInput = document.getElementById('personalQueryInput');
+  if (pInput && rawRecords.length > 0) {
+    pInput.value = `${staffObj.name} (${staffObj.msns})`;
+    executePersonalSearch({ msns: staffObj.msns, author: staffObj.name, unit: staffObj.unit || '' });
+  }
+
+  if (!isRestoredSession && SAFE_CONFIG.LOG_WEBHOOK_URL) {
+    fetch(SAFE_CONFIG.LOG_WEBHOOK_URL, {
+      method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'Dang nhap DNTU', target: `${staffObj.msns} - ${staffObj.name}`, action: 'Xác thực thành công', count: 1 })
+    }).catch(() => {});
+  }
+}
+
+document.getElementById('staffAuthForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const msnsVal = document.getElementById('authMsnsInput').value.trim();
+  const nameVal = document.getElementById('authNameInput').value.trim();
+  const errBox = document.getElementById('staffAuthErrorBox');
+  const zaloBtn = document.getElementById('btnContactAdminZalo');
+  const zaloPhone = SAFE_CONFIG.ZALO_PHONE || SAFE_CONFIG.MOMO_PHONE || '0372251694';
+
+  zaloBtn.href = `https://zalo.me/${zaloPhone}`;
+
+  const matched = findMatchedDntuStaff(msnsVal, nameVal);
+  if (!matched) {
+    errBox.classList.remove('hidden');
+    if (SAFE_CONFIG.LOG_WEBHOOK_URL) {
+      fetch(SAFE_CONFIG.LOG_WEBHOOK_URL, {
+        method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'Truy cap ngoai DNTU', target: `${msnsVal} - ${nameVal}`, action: 'Từ chối truy cập', count: 0 })
+      }).catch(() => {});
+    }
+    return;
+  }
+
+  errBox.classList.add('hidden');
+  unlockPortalForStaff(matched, false);
+});
+
+document.getElementById('btnLogoutStaff').addEventListener('click', () => {
+  sessionStorage.removeItem('dntu_verified_staff');
+  currentAuthenticatedUser = null;
+  document.getElementById('protectedMainContent').classList.add('hidden');
+  document.getElementById('protectedNavBar').classList.add('hidden');
+  document.getElementById('authUserBadge').classList.add('hidden');
+  document.getElementById('staffAuthGate').classList.remove('hidden');
+  document.getElementById('authMsnsInput').value = '';
+  document.getElementById('authNameInput').value = '';
+});
+
+/* ================= ĐỌC DỮ LIỆU SẢN PHẨM NCKH ================= */
 function mapSheetRow(row, sheetMode, sheetLabel) {
   const hoursRaw = String(getField(row, ['Số tiết NCKH', 'Số tiết', 'So tiet NCKH', 'So tiet']) || '').trim();
   const sharedHoursRaw = String(getField(row, ['Số tiết chia đồng tác giả DNTU', 'Số tiết chia ĐTG', 'So tiet chia dong tac gia DNTU']) || '').trim();
@@ -570,7 +703,7 @@ function executePersonalSearch(forcedProfile = null) {
 
   if (records.length === 0) {
     document.getElementById('personalResultArea').classList.add('hidden');
-    document.getElementById('emptyNoticeTitle').textContent = `Hiện tại Quý thầy/cô (${rawInput}) chưa có dữ liệu sản phẩm khoa học được ghi nhận trong hệ thống (giai đoạn 2026–2027).`;
+    document.getElementById('emptyNoticeTitle').textContent = `Hiện tại Quý thầy/cô (${rawInput || forcedProfile.author}) chưa có dữ liệu sản phẩm khoa học được ghi nhận trong hệ thống (giai đoạn 2026–2027).`;
     document.getElementById('personalEmptyNotice').classList.remove('hidden');
     return;
   }
@@ -599,14 +732,20 @@ function executePersonalSearch(forcedProfile = null) {
   const pSdgIsi = pSdgList.filter(r => r.sheetMode === 'ISI').length;
   const pSdgScopus = pSdgList.filter(r => r.sheetMode === 'SCOPUS').length;
 
+  const pAcceptedCnt = records.filter(r => isAcceptedStatus(r.status)).length;
+  const pFund = calcFundingBreakdown(records);
+
   document.getElementById('pTotal').textContent = records.length;
   document.getElementById('pRoleSplit').textContent = `Chính: ${mainCount} | ĐTG: ${coCount}`;
   document.getElementById('pSdgCount').textContent = `${pSdgList.length} bài`;
   document.getElementById('pSdgSplit').textContent = `ISI: ${pSdgIsi} | Scopus: ${pSdgScopus}`;
   document.getElementById('pHours').textContent = formatHours(records.reduce((s, r) => s + r.hours, 0));
   document.getElementById('pSharedHoursNote').textContent = `Chia ĐTG: ${formatHours(records.reduce((s, r) => s + r.sharedHours, 0))}`;
-  document.getElementById('pAccepted').textContent = `${records.filter(r => isAcceptedStatus(r.status)).length} sản phẩm`;
-  document.getElementById('pMoneyNote').textContent = `Kinh phí: ${formatMoney(records.reduce((s, r) => s + r.payment, 0))}`;
+  document.getElementById('pAccepted').textContent = `${pAcceptedCnt} sản phẩm`;
+  document.getElementById('pPendingNote').textContent = `Chưa nghiệm thu: ${records.length - pAcceptedCnt} SP`;
+  document.getElementById('pMoneyMain').textContent = formatMoney(pFund.totalMoney);
+  document.getElementById('pMoneyAcceptedSplit').textContent = pFund.accText;
+  document.getElementById('pMoneyPendingSplit').textContent = pFund.pendText;
 
   renderChart('chartPersonalType', {
     type: 'doughnut',
@@ -700,9 +839,7 @@ function renderOverview() {
 
   const acceptedCount = rawRecords.filter(r => isAcceptedStatus(r.status)).length;
   const pendingAcceptCount = total - acceptedCount;
-  const totalMoney = rawRecords.reduce((s, r) => s + r.payment, 0);
-  const paidAmountCount = rawRecords.filter(r => r.payment > 0).length;
-  const regOnlyCount = rawRecords.filter(r => r.payment === 0 && hasFundingEntry(r)).length;
+  const ovFund = calcFundingBreakdown(rawRecords);
 
   document.getElementById('ovTotal').textContent = `${total} sản phẩm`;
   document.getElementById('ovUnique').textContent = `${new Set(rawRecords.map(r => r.title.toLowerCase().trim()).filter(Boolean)).size} tên không trùng`;
@@ -713,8 +850,9 @@ function renderOverview() {
   document.getElementById('ovSharedHours').textContent = `Chia ĐTG: ${formatHours(rawRecords.reduce((s, r) => s + r.sharedHours, 0))}`;
   document.getElementById('ovAccepted').textContent = `${acceptedCount} sản phẩm`;
   document.getElementById('ovPendingAccept').textContent = `Chưa nghiệm thu: ${pendingAcceptCount} SP`;
-  document.getElementById('ovMoney').textContent = formatMoney(totalMoney);
-  document.getElementById('ovMoneyDetail').textContent = `${paidAmountCount} SP có số tiền • ${regOnlyCount} SP ĐK`;
+  document.getElementById('ovMoney').textContent = formatMoney(ovFund.totalMoney);
+  document.getElementById('ovMoneyAcceptedSplit').textContent = ovFund.accText;
+  document.getElementById('ovMoneyPendingSplit').textContent = ovFund.pendText;
 
   document.getElementById('badgeFacCount').textContent = `Tổng: ${facRecords.length} SP`;
   document.getElementById('badgeNncCount').textContent = `Tổng: ${nncRecords.length} SP`;
@@ -824,14 +962,20 @@ window.openUnitStats = function(unitName, unitType) {
   const uSdgIsi = uSdgList.filter(r => r.sheetMode === 'ISI').length;
   const uSdgScopus = uSdgList.filter(r => r.sheetMode === 'SCOPUS').length;
 
+  const uAcceptedCnt = records.filter(r => isAcceptedStatus(r.status)).length;
+  const uFund = calcFundingBreakdown(records);
+
   document.getElementById('uTotal').textContent = records.length;
   document.getElementById('uMemberNote').textContent = `${authorsCount} thành viên tham gia`;
   document.getElementById('uSdgCount').textContent = `${uSdgList.length} bài`;
   document.getElementById('uSdgSplit').textContent = `ISI: ${uSdgIsi} | Scopus: ${uSdgScopus}`;
   document.getElementById('uHours').textContent = formatHours(records.reduce((s, r) => s + r.hours, 0));
   document.getElementById('uSharedHours').textContent = `Chia ĐTG: ${formatHours(records.reduce((s, r) => s + r.sharedHours, 0))}`;
-  document.getElementById('uAccepted').textContent = `${records.filter(r => isAcceptedStatus(r.status)).length} sản phẩm`;
-  document.getElementById('uMoney').textContent = `Kinh phí: ${formatMoney(records.reduce((s, r) => s + r.payment, 0))}`;
+  document.getElementById('uAccepted').textContent = `${uAcceptedCnt} sản phẩm`;
+  document.getElementById('uPendingNote').textContent = `Chưa nghiệm thu: ${records.length - uAcceptedCnt} SP`;
+  document.getElementById('uMoneyMain').textContent = formatMoney(uFund.totalMoney);
+  document.getElementById('uMoneyAcceptedSplit').textContent = uFund.accText;
+  document.getElementById('uMoneyPendingSplit').textContent = uFund.pendText;
 
   document.getElementById('uChart1Title').textContent = `Sản phẩm NCKH theo Thành viên — ${unitName}`;
   const authorTotals = {};
@@ -1156,6 +1300,7 @@ function logDownloadEvent(actionLabel) {
     body: JSON.stringify({
       type: pendingCsvDownload ? pendingCsvDownload.reportType : 'Ung ho',
       target: pendingCsvDownload ? pendingCsvDownload.transferTag : 'Ung ho he thong',
+      user: currentAuthenticatedUser ? `${currentAuthenticatedUser.msns} - ${currentAuthenticatedUser.name}` : '',
       action: actionLabel,
       count: pendingCsvDownload && pendingCsvDownload.records ? pendingCsvDownload.records.length : 0
     })
@@ -1282,14 +1427,25 @@ function scheduleAutoDonatePopup() {
   const delayMs = (SAFE_CONFIG.AUTO_POPUP_SECONDS || 60) * 1000;
   setTimeout(() => {
     const modal = document.getElementById('donateModal');
-    if (modal && modal.classList.contains('hidden') && !sessionStorage.getItem('dntu_auto_donate_shown')) {
+    if (currentAuthenticatedUser && modal && modal.classList.contains('hidden') && !sessionStorage.getItem('dntu_auto_donate_shown')) {
       sessionStorage.setItem('dntu_auto_donate_shown', '1');
       openDonateModal(null, null, 'Ung ho nang cap he thong - Zalo [SDT]', 'Auto1Min');
     }
   }, delayMs);
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  loadFromRepo();
+window.addEventListener('DOMContentLoaded', async () => {
+  await Promise.all([loadStaffDirectory(), loadFromRepo()]);
+
+  try {
+    const saved = sessionStorage.getItem('dntu_verified_staff');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.msns && parsed.name) {
+        unlockPortalForStaff(parsed, true);
+      }
+    }
+  } catch (e) {}
+
   scheduleAutoDonatePopup();
 });
