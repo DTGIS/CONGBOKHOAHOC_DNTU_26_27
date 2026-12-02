@@ -251,7 +251,7 @@ async function loadStaffDirectory() {
           });
         });
         staffDirectory = list;
-        if (noteEl) noteEl.textContent = `Sẵn sàng xác thực (${list.length} cán bộ/giảng viên DNTU)`;
+        if (noteEl) noteEl.textContent = `Sẵn sàng xác thực`;
         return;
       }
     } catch (e) {}
