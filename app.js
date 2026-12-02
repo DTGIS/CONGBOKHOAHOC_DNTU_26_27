@@ -232,7 +232,7 @@ function normalizeCategoryLabel(sheetMode, sheetLabel, rawTypeOrRank) {
 
 const UNIT_FIELD_CANDIDATES = ['Đơn vị', 'Đơn Vị', 'Khoa', 'Đơn vị công tác', 'Nhóm nghiên cứu', 'Phòng/Khoa'];
 
-/* ================= CỔNG XÁC THỰC NHÂN SỰ DNTU ================= */
+/* ================= CỔNG XÁC THỰC NHÂN SỰ DNTU (CHỈ KIỂM TRA MSNS + HỌ TÊN) ================= */
 async function loadStaffDirectory() {
   const candidates = SAFE_CONFIG.FILE_STAFF_CANDIDATES || ['Danhsachnhansu_DNTU.xlsx', 'Danhsachnhansu_DNTU.xls'];
   const noteEl = document.getElementById('staffDatasetNote');
@@ -247,8 +247,7 @@ async function loadStaffDirectory() {
           rows.forEach(r => {
             const msns = String(getField(r, ['MSNS', 'Mã nhân sự', 'Ma nhan su', 'Mã NV', 'Ma NV']) || '').trim();
             const name = String(getField(r, ['Họ và Tên', 'Họ Và Tên', 'Họ tên', 'Tác giả', 'Cán bộ']) || '').trim();
-            const unit = String(getField(r, UNIT_FIELD_CANDIDATES) || '').trim();
-            if (msns && name) list.push({ msns, name, unit });
+            if (msns && name) list.push({ msns, name });
           });
         });
         staffDirectory = list;
@@ -265,11 +264,13 @@ function findMatchedDntuStaff(inputMsns, inputName) {
   const nClean = cleanPersonName(inputName);
   if (!mNorm || !nClean) return null;
 
+  // 1. Kiểm tra trong file Danhsachnhansu_DNTU.xlsx (không lấy đơn vị từ bảng nhân sự)
   const inStaff = staffDirectory.find(s => normText(s.msns) === mNorm && cleanPersonName(s.name) === nClean);
-  if (inStaff) return inStaff;
+  if (inStaff) return { msns: inStaff.msns, name: inStaff.name };
 
+  // 2. Dự phòng kiểm tra trong file Tonghopsanpham_26_27.xlsx
   const inPubs = rawRecords.find(r => normText(r.msns) === mNorm && cleanPersonName(r.author) === nClean);
-  if (inPubs) return { msns: inPubs.msns, name: inPubs.author, unit: inPubs.unit };
+  if (inPubs) return { msns: inPubs.msns, name: inPubs.author };
 
   return null;
 }
@@ -289,7 +290,7 @@ function unlockPortalForStaff(staffObj, isRestoredSession = false) {
   const pInput = document.getElementById('personalQueryInput');
   if (pInput && rawRecords.length > 0) {
     pInput.value = `${staffObj.name} (${staffObj.msns})`;
-    executePersonalSearch({ msns: staffObj.msns, author: staffObj.name, unit: staffObj.unit || '' });
+    executePersonalSearch({ msns: staffObj.msns, author: staffObj.name });
   }
 
   if (!isRestoredSession && SAFE_CONFIG.LOG_WEBHOOK_URL) {
@@ -712,7 +713,7 @@ function executePersonalSearch(forcedProfile = null) {
   const sample = records.find(r => (targetMsns && normText(r.msns) === targetMsns) || (targetName && cleanPersonName(r.author).includes(targetName))) || records[0];
   const displayName = forcedProfile ? forcedProfile.author : (sample ? sample.author : rawInput);
   const displayMsns = forcedProfile ? forcedProfile.msns : (sample ? sample.msns : '');
-  const displayUnit = forcedProfile ? forcedProfile.unit : (sample ? sample.unit : '');
+  const displayUnit = (sample && sample.unit) ? sample.unit : '';
 
   currentPersonalFilename = `HoSo_NCKH_${displayMsns || cleanPersonName(displayName).replace(/\s+/g, '_')}`;
   currentPersonalTransferTag = `NCKH ${displayMsns || displayName} - Zalo [SDT]`;
