@@ -38,12 +38,16 @@
         <h1 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">Cổng Tra cứu &amp; Thống kê Sản phẩm Khoa học (2026–2027)</h1>
       </div>
 
-      <div class="flex items-center">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="authUserBadge" class="hidden inline-flex items-center gap-2 text-xs text-blue-950 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-md font-semibold">
+          <span id="authUserText">-</span>
+          <button id="btnLogoutStaff" type="button" class="text-[11px] text-rose-700 hover:underline font-bold ml-1">Thoát</button>
+        </span>
         <span id="loadStatus" class="text-xs text-slate-700 bg-slate-100 px-3 py-1.5 rounded-md border border-slate-200 font-medium">Đang tải dữ liệu...</span>
       </div>
     </div>
 
-    <nav class="bg-slate-50/90 border-t border-slate-200/80">
+    <nav id="protectedNavBar" class="bg-slate-50/90 border-t border-slate-200/80 hidden">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-6 overflow-x-auto text-xs font-medium text-slate-600 py-2">
         <a href="#sec-personal" class="hover:text-blue-900 whitespace-nowrap">I. Tra cứu cá nhân</a>
         <a href="#sec-overview" class="hover:text-blue-900 whitespace-nowrap">II. Tổng quan toàn trường</a>
@@ -55,7 +59,51 @@
     </nav>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-9">
+  <!-- CỔNG XÁC THỰC GIẢNG VIÊN / CÁN BỘ DNTU -->
+  <section id="staffAuthGate" class="max-w-lg mx-auto my-12 px-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">
+      <div class="bg-gradient-to-r from-blue-950 via-blue-900 to-teal-800 px-6 py-5 text-white">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-blue-200">Hệ thống dữ liệu nội bộ DNTU</p>
+        <h2 class="text-base sm:text-lg font-bold mt-1">Xác thực Cán bộ / Giảng viên</h2>
+        <p class="text-xs text-blue-100 mt-1">Vui lòng nhập đúng MSNS và Họ và tên để truy cập Cổng thống kê NCKH.</p>
+      </div>
+
+      <form id="staffAuthForm" class="p-6 space-y-4">
+        <div>
+          <label for="authMsnsInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Mã số nhân sự (MSNS):</label>
+          <input type="text" id="authMsnsInput" required placeholder="Ví dụ: 202192412"
+            class="w-full rounded-lg border-slate-300 border px-3.5 py-2.5 text-sm font-mono bg-white focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10 focus:outline-none" autocomplete="off" />
+        </div>
+
+        <div>
+          <label for="authNameInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Họ và tên giảng viên / cán bộ:</label>
+          <input type="text" id="authNameInput" required placeholder="Ví dụ: Đào Thị Hồng Nhung"
+            class="w-full rounded-lg border-slate-300 border px-3.5 py-2.5 text-sm bg-white focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10 focus:outline-none" autocomplete="off" />
+        </div>
+
+        <div id="staffAuthErrorBox" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2 hidden">
+          <p class="font-semibold" id="staffAuthErrorText">
+            Quý thầy/cô chưa có trong danh sách hoặc không phải giảng viên/cán bộ DNTU. Vui lòng liên hệ Admin để được hỗ trợ!
+          </p>
+          <div class="pt-1">
+            <a id="btnContactAdminZalo" href="https://zalo.me/0372251694" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold px-3.5 py-1.5 rounded-lg shadow-sm transition">
+              Liên hệ Admin qua Zalo (0372251694)
+            </a>
+          </div>
+        </div>
+
+        <button type="submit" id="btnSubmitStaffAuth"
+          class="w-full bg-blue-900 hover:bg-blue-950 text-white text-sm font-semibold py-2.5 px-4 rounded-lg shadow-sm transition">
+          Xác nhận &amp; Truy cập hệ thống
+        </button>
+
+        <p id="staffDatasetNote" class="text-[11px] text-center text-slate-500">Đang đồng bộ danh sách nhân sự...</p>
+      </form>
+    </div>
+  </section>
+
+  <main id="protectedMainContent" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-9 hidden">
 
     <!-- MỤC I: TRA CỨU CÁ NHÂN -->
     <section id="sec-personal" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-28">
@@ -71,7 +119,7 @@
         <form id="personalSearchForm" class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
           <div class="md:col-span-6">
             <label for="personalQueryInput" class="block text-xs font-semibold text-slate-700 mb-1.5">MSNS hoặc Họ và tên giảng viên:</label>
-            <input type="text" id="personalQueryInput" list="gvSuggestions" placeholder="Ví dụ: 2026901000 hoặc Nguyễn Văn A"
+            <input type="text" id="personalQueryInput" list="gvSuggestions" placeholder="Ví dụ: 202192412 hoặc Đào Thị Hồng Nhung"
               class="w-full rounded-lg border-slate-300 border px-3.5 py-2.5 text-sm bg-white focus:border-blue-900 focus:ring-2 focus:ring-blue-900/10 focus:outline-none" autocomplete="off" />
             <datalist id="gvSuggestions"></datalist>
           </div>
@@ -114,7 +162,8 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- 5 THẺ KPI TÁCH BẠCH NGHIỆM THU VÀ KINH PHÍ -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
           <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 border-l-4 border-l-slate-800">
             <p class="text-xs text-slate-500 font-medium">Tổng sản phẩm</p>
             <p id="pTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
@@ -130,10 +179,16 @@
             <p id="pHours" class="text-2xl font-bold text-teal-900 mt-1">0</p>
             <p id="pSharedHoursNote" class="text-[11px] text-slate-600 mt-1">Chia ĐTG: 0</p>
           </div>
-          <div class="bg-purple-50/40 p-4 rounded-lg border border-purple-100 border-l-4 border-l-purple-700">
-            <p class="text-xs text-slate-600 font-medium">Đã nghiệm thu / Kinh phí</p>
-            <p id="pAccepted" class="text-2xl font-bold text-purple-900 mt-1">0 sản phẩm</p>
-            <p id="pMoneyNote" class="text-[11px] text-slate-600 mt-1">Kinh phí: 0 đ</p>
+          <div class="bg-emerald-50/40 p-4 rounded-lg border border-emerald-100 border-l-4 border-l-emerald-700">
+            <p class="text-xs text-slate-600 font-medium">Đã nghiệm thu</p>
+            <p id="pAccepted" class="text-2xl font-bold text-emerald-900 mt-1">0 sản phẩm</p>
+            <p id="pPendingNote" class="text-[11px] text-slate-600 mt-1">Chưa nghiệm thu: 0 SP</p>
+          </div>
+          <div class="bg-purple-50/40 p-4 rounded-lg border border-purple-100 border-l-4 border-l-purple-700 col-span-2 md:col-span-1">
+            <p class="text-xs text-slate-600 font-medium">Kinh phí</p>
+            <p id="pMoneyMain" class="text-xl font-bold text-purple-900 mt-1">0 đ</p>
+            <p id="pMoneyAcceptedSplit" class="text-[11px] text-emerald-800 font-medium mt-1">Đã NT: 0 đ (0 SP)</p>
+            <p id="pMoneyPendingSplit" class="text-[11px] text-amber-800 font-medium mt-0.5">Chưa NT: 0 đ (0 SP)</p>
           </div>
         </div>
 
@@ -188,6 +243,7 @@
       <div class="border-b border-slate-300 pb-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-base font-bold uppercase tracking-wide text-slate-900">II. Tổng quan sản phẩm NCKH toàn trường</h2>
+          <span class="text-xs text-slate-500">Gom chung bài ISI, Scopus (chia hạng Q1–Q4 trong thẻ nhỏ) và các loại hình khác</span>
         </div>
         <label class="inline-flex items-center gap-2 text-xs font-medium text-purple-950 bg-purple-50 hover:bg-purple-100/80 border border-purple-200 px-3 py-1.5 rounded-lg cursor-pointer transition select-none">
           <input type="checkbox" id="toggleOverviewMoney" class="rounded text-purple-700 focus:ring-0" />
@@ -224,15 +280,15 @@
         <div id="ovMoneyCard" class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-purple-700 shadow-sm col-span-2 md:col-span-1 hidden">
           <p class="text-xs font-semibold text-slate-500 uppercase">Kinh phí</p>
           <p id="ovMoney" class="text-xl font-bold text-purple-900 mt-1.5">0 đ</p>
-          <p id="ovMoneyDetail" class="text-[11px] text-slate-600 font-medium mt-1">0 SP có số tiền • 0 SP ĐK</p>
+          <p id="ovMoneyAcceptedSplit" class="text-[11px] text-emerald-800 font-medium mt-1">Đã NT: 0 đ (0 SP)</p>
+          <p id="ovMoneyPendingSplit" class="text-[11px] text-amber-800 font-medium mt-0.5">Chưa NT: 0 đ (0 SP)</p>
         </div>
       </div>
 
-      <!-- Thẻ tổng hợp theo nhóm loại (ISI, Scopus tách Q1/Q2... trong thẻ nhỏ) -->
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Phân loại chi tiết theo Nhóm sản phẩm</h3>
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Phân loại chi tiết theo Nhóm sản phẩm (Tách Q1–Q4 trong thẻ nhỏ)</h3>
             <p class="text-[11px] text-slate-500 mt-0.5">Bài ISI và Scopus được đếm chung theo danh mục, hiển thị chi tiết phân hạng Q1/Q2/Q3/Q4 ngay bên dưới mỗi thẻ</p>
           </div>
           <span id="dynamicTypeCountBadge" class="text-xs text-blue-900 bg-blue-50 border border-blue-200 font-semibold px-3 py-1 rounded-full">0 nhóm</span>
@@ -315,7 +371,8 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- 5 THẺ KPI TÁCH BẠCH NGHIỆM THU VÀ KINH PHÍ -->
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
             <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 border-l-4 border-l-slate-800">
               <p class="text-xs text-slate-500 font-medium">Tổng sản phẩm</p>
               <p id="uTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
@@ -331,10 +388,16 @@
               <p id="uHours" class="text-2xl font-bold text-teal-900 mt-1">0</p>
               <p id="uSharedHours" class="text-[11px] text-slate-500 mt-1">Chia ĐTG: 0</p>
             </div>
-            <div class="bg-purple-50/40 p-4 rounded-lg border border-purple-100 border-l-4 border-l-purple-700">
-              <p class="text-xs text-slate-600 font-medium">Đã nghiệm thu / Kinh phí</p>
-              <p id="uAccepted" class="text-2xl font-bold text-purple-900 mt-1">0 sản phẩm</p>
-              <p id="uMoney" class="text-[11px] text-slate-600 mt-1">Kinh phí: 0 đ</p>
+            <div class="bg-emerald-50/40 p-4 rounded-lg border border-emerald-100 border-l-4 border-l-emerald-700">
+              <p class="text-xs text-slate-600 font-medium">Đã nghiệm thu</p>
+              <p id="uAccepted" class="text-2xl font-bold text-emerald-900 mt-1">0 sản phẩm</p>
+              <p id="uPendingNote" class="text-[11px] text-slate-600 mt-1">Chưa nghiệm thu: 0 SP</p>
+            </div>
+            <div class="bg-purple-50/40 p-4 rounded-lg border border-purple-100 border-l-4 border-l-purple-700 col-span-2 md:col-span-1">
+              <p class="text-xs text-slate-600 font-medium">Kinh phí</p>
+              <p id="uMoneyMain" class="text-xl font-bold text-purple-900 mt-1">0 đ</p>
+              <p id="uMoneyAcceptedSplit" class="text-[11px] text-emerald-800 font-medium mt-1">Đã NT: 0 đ (0 SP)</p>
+              <p id="uMoneyPendingSplit" class="text-[11px] text-amber-800 font-medium mt-0.5">Chưa NT: 0 đ (0 SP)</p>
             </div>
           </div>
 
@@ -378,6 +441,7 @@
         </div>
       </div>
     </section>
+
     <!-- MỤC IV: DANH MỤC TỔNG HỢP TOÀN TRƯỜNG -->
     <section id="sec-all" class="space-y-3.5 scroll-mt-28">
       <div class="border-b border-slate-300 pb-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
