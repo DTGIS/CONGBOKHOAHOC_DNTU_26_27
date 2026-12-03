@@ -1448,5 +1448,5 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   } catch (e) {}
 
-  scheduleAutoDonatePopup();
+  //scheduleAutoDonatePopup();
 });
